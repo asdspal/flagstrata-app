@@ -574,6 +574,18 @@ async def session_pill(identity_key: str = "ui-anonymous") -> JSONResponse:
     )
 
 
+@app.get("/api/spend")
+async def spend_report() -> JSONResponse:
+    return JSONResponse(
+        {
+            "spent_usd": SPEND_TRACKER.spent_usd,
+            "cap_usd": SPEND_TRACKER.cap_usd,
+            "prompt_tokens": SPEND_TRACKER.prompt_tokens,
+            "completion_tokens": SPEND_TRACKER.completion_tokens,
+        }
+    )
+
+
 @app.get("/api/runs")
 async def run_log_rows() -> JSONResponse:
     settings = get_settings()

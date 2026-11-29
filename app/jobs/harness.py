@@ -78,8 +78,27 @@ async def run_session(
 ) -> dict[str, object]:
     identity = f"session-{run_token}-{session_index:04d}"
     async with semaphore:
-        arm = await asyncio.to_thread(serve_arm, meta_client, identity)
         started = datetime.now(UTC)
+        try:
+            arm = await asyncio.to_thread(serve_arm, meta_client, identity)
+        except Exception as exc:  # noqa: BLE001 - a failing session must not kill the run
+            return {
+                "run_token": run_token,
+                "session_index": session_index,
+                "identity": identity,
+                "arm": "unknown",
+                "family": question.family,
+                "held_back": question.held_back,
+                "question": question.question_text,
+                "verdict": "error",
+                "http_status": 0,
+                "latency_ms": 0,
+                "reference_value": reference,
+                "answer_value": None,
+                "reason_code": f"arm serve failed: {exc}"[:200],
+                "model_id": None,
+                "started_at": started.isoformat(),
+            }
         started_perf = time.perf_counter()
         response_body: dict[str, object] | None = None
         http_status = 0
@@ -105,9 +124,12 @@ async def run_session(
         if scoring_input is not None and reference is not None:
             scoring_input["reference_value"] = reference
         verdict = score(question, scoring_input)
-        if verdict in (verdict.__class__.CORRECT, verdict.__class__.REFUSED_CORRECT) or verdict.value in ("correct", "refused_correct"):
-            await asyncio.to_thread(meta_client.track_event, "valid_cohort_insight", identifier=identity, value=1)
-        await asyncio.to_thread(meta_client.track_event, "query_latency_ms", identifier=identity, value=latency_ms)
+        try:
+            if verdict.value in ("correct", "refused_correct"):
+                await asyncio.to_thread(meta_client.track_event, "valid_cohort_insight", identifier=identity, value=1)
+            await asyncio.to_thread(meta_client.track_event, "query_latency_ms", identifier=identity, value=latency_ms)
+        except Exception:  # noqa: BLE001,S110 - metric delivery is best-effort; the run log is authoritative
+            pass
         record: dict[str, object] = {
             "run_token": run_token,
             "session_index": session_index,
@@ -121,7 +143,7 @@ async def run_session(
             "latency_ms": latency_ms,
             "reference_value": reference,
             "answer_value": _answer_value(response_body),
-            "reason_code": response_body.get("reason_code") if isinstance(response_body, dict) else None,
+            "reason_code": (response_body.get("reason_code") or response_body.get("error")) if isinstance(response_body, dict) else None,
             "model_id": None,
             "started_at": started.isoformat(),
         }

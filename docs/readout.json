@@ -1,0 +1,52 @@
+{
+  "errors": 2,
+  "families": {
+    "plain_rates": {
+      "control:error": 2,
+      "variant:correct": 2
+    }
+  },
+  "held_back": {},
+  "lift_ci95": [
+    1.0,
+    1.0
+  ],
+  "lift_variant_minus_control": 1.0,
+  "per_arm": {
+    "control": {
+      "latency_p50_ms": 10884,
+      "latency_p95_ms": 9229,
+      "sessions": 2,
+      "valid_insights": 0,
+      "valid_rate": 0.0,
+      "valid_rate_ci95": [
+        0.0,
+        0.6576280471103807
+      ],
+      "verdicts": {
+        "error": 2
+      }
+    },
+    "variant": {
+      "latency_p50_ms": 4688,
+      "latency_p95_ms": 3102,
+      "sessions": 2,
+      "valid_insights": 2,
+      "valid_rate": 1.0,
+      "valid_rate_ci95": [
+        0.34237195288961925,
+        1.0
+      ],
+      "verdicts": {
+        "correct": 2
+      }
+    }
+  },
+  "run_token": "a5c47cf5",
+  "sample_ratio": {
+    "control": 2,
+    "ok": true,
+    "variant": 2
+  },
+  "sessions": 4
+}
