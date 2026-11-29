@@ -16,8 +16,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.audit import build_audit
 from app.compiler import compile_question_stub
 from app.config import get_settings
+from app.emit import EMITTER_VERSION, compile_plan
 from app.executor import SqlExecutionError, fetch_readonly
 from app.log import append_run_log
 from app.plan import SemanticPlan, parse_plan
@@ -113,14 +115,7 @@ def plan_hash(plan: SemanticPlan) -> str:
 
 
 def audit_block(plan: SemanticPlan, data_as_of: str, model_id: str = "deterministic-stub") -> dict[str, Any]:
-    return {
-        "operators_applied": [str(operator) for operator in plan.operators],
-        "covariate": plan.covariates[0] if plan.covariates else None,
-        "plan_sha256": plan_hash(plan),
-        "data_as_of": data_as_of,
-        "model_id": model_id,
-        "dialect": "postgresql",
-    }
+    return build_audit(plan, "", [], data_as_of, model_id)
 
 
 async def run_skeleton_query(
@@ -150,6 +145,45 @@ async def run_skeleton_query(
         "data_as_of": data_as_of_text,
     }
     return body, sql_hash
+
+
+async def run_compiled_query(plan: SemanticPlan) -> tuple[dict[str, Any], str, str]:
+    sql, params = compile_plan(plan)
+    rows = await fetch_readonly(sql, params)
+    requested_variation = plan.variations[0]
+    row = next((item for item in rows if item["variation"] == requested_variation), rows[0] if rows else None)
+    value = float(row["value"]) if row is not None and row["value"] is not None else 0.0
+    n = int(row["n_identities"]) if row is not None else 0
+    variance = float(row["adjusted_variance"]) if row is not None and row["adjusted_variance"] is not None else 0.0
+    data_as_of = row["data_as_of"] if row is not None else None
+    if isinstance(data_as_of, datetime):
+        data_as_of_text = data_as_of.isoformat()
+    else:
+        data_as_of_text = datetime.now(UTC).isoformat()
+    sql_hash = hashlib.sha256(sql.encode()).hexdigest()
+    if plan.metric.aggregation.value == "rate":
+        interval = rate_interval(value, n)
+    else:
+        margin = 1.96 * math.sqrt(max(variance, 0.0) / n) if n else 0.0
+        interval = {"level": 0.95, "low": value - margin, "high": value + margin, "method": "normal_approx"}
+    body: dict[str, Any] = {
+        "verdict": "answered",
+        "arm": requested_variation,
+        "answer": {
+            "metric": plan.metric.event,
+            "value": value,
+            "unit": plan.metric.aggregation.value,
+            "n_identities": n,
+        },
+        "lift": None,
+        "interval": interval,
+        "sql": sql,
+        "rows_returned": len(rows),
+        "data_as_of": data_as_of_text,
+    }
+    if row is not None and row["variance_reduction"] is not None:
+        body["variance_reduction"] = float(row["variance_reduction"])
+    return body, sql, sql_hash
 
 
 async def insert_question(request_body: AskRequest) -> int:
@@ -205,7 +239,7 @@ async def insert_compiled_query(plan_id: int, environment_key: str, sql: str, sq
         VALUES ($1,$2,'postgresql',$3,$4,$5,$6)
         RETURNING id
         """,
-        (plan_id, environment_key, sql, sql_hash, "m1-skeleton", utcnow()),
+        (plan_id, environment_key, sql, sql_hash, EMITTER_VERSION, utcnow()),
     )
     if row is None:
         raise RuntimeError("compiled_query insert returned no id")
@@ -303,17 +337,11 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
         )
         return JSONResponse(status_code=409, content=body)
 
-    variation = plan.variations[0]
-    answer_body, sql_hash = await run_skeleton_query(
-        request_body.environment_key,
-        request_body.feature_name,
-        variation,
-        plan.metric.event,
-    )
+    answer_body, sql, sql_hash = await run_compiled_query(plan)
     answer_body["audit"] = audit_block(plan, str(answer_body["data_as_of"]))
     del answer_body["data_as_of"]
     answer_body["correlation_id"] = correlation_id(request)
-    compiled_query_id = await insert_compiled_query(plan_id, request_body.environment_key, str(answer_body["sql"]), sql_hash)
+    compiled_query_id = await insert_compiled_query(plan_id, request_body.environment_key, sql, sql_hash)
     ended_at = utcnow()
     latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
     await insert_session_run(

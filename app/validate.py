@@ -87,6 +87,15 @@ def validate(
                     str(operator),
                 )
 
+    if Operator.CUPED_ADJUST in plan.operators and (
+        Operator.ANCHOR_PRE_TREATMENT_TRAITS not in plan.operators or not plan.covariates
+    ):
+        return refused(
+            "UNSUPPORTED_OPERATOR",
+            "cuped_adjust is unsupported without the pre-treatment trait anchor and a covariate",
+            Operator.CUPED_ADJUST.value,
+        )
+
     if context.known_metric_events is not None and plan.metric.event not in context.known_metric_events:
         return refused(
             "UNKNOWN_METRIC",

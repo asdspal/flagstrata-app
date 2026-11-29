@@ -2,5 +2,5 @@
   "post_exposure_events": ["visit", "purchase", "spend"],
   "pre_exposure_traits": ["segment", "channel", "history_segment", "zip_code"],
   "known_metric_events": ["visit", "purchase", "spend"],
-  "enabled_operators": ["clean_exposures", "cohort_aggregate"]
+  "enabled_operators": ["clean_exposures", "anchor_pre_treatment_traits", "cuped_adjust", "cohort_aggregate"]
 }
