@@ -4,6 +4,22 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .run
 
+echo "[stage] python environment"
+if [[ ! -x .venv/bin/python ]]; then
+  if command -v uv >/dev/null 2>&1; then
+    uv venv .venv
+    uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt
+  else
+    python3 -m venv .venv
+    .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt
+  fi
+fi
+
+if [[ ! -f .env ]]; then
+  cp .env.example .env
+  echo "created .env from .env.example - fill in LLM_API_KEY and re-run if the smoke question fails" >&2
+fi
+
 bash scripts/up.sh
 
 set -a
