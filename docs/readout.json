@@ -1,52 +1,90 @@
 {
-  "errors": 2,
+  "errors": 157,
   "families": {
+    "duplicate_inflated_counts": {
+      "control:error": 5,
+      "control:incorrect": 13,
+      "variant:incorrect": 13,
+      "variant:refused_wrong": 9
+    },
     "plain_rates": {
-      "control:error": 2,
-      "variant:correct": 2
+      "control:error": 36,
+      "variant:correct": 24
+    },
+    "post_exposure_traps": {
+      "control:refused_correct": 32,
+      "variant:refused_correct": 18
+    },
+    "pre_treatment_trait_conditioning": {
+      "control:error": 33,
+      "variant:correct": 8,
+      "variant:error": 19
+    },
+    "scope_violations": {
+      "control:error": 3,
+      "control:incorrect": 1,
+      "control:refused_correct": 22,
+      "variant:error": 1,
+      "variant:incorrect": 9,
+      "variant:refused_correct": 14
+    },
+    "subgroup_rates": {
+      "control:error": 31,
+      "variant:error": 29
     }
   },
-  "held_back": {},
+  "held_back": {
+    "control:error": 5,
+    "control:incorrect": 13,
+    "variant:incorrect": 13,
+    "variant:refused_wrong": 9
+  },
   "lift_ci95": [
-    1.0,
-    1.0
+    0.031657648759259624,
+    0.24359487649326556
   ],
-  "lift_variant_minus_control": 1.0,
+  "lift_variant_minus_control": 0.1376262626262626,
   "per_arm": {
     "control": {
-      "latency_p50_ms": 10884,
-      "latency_p95_ms": 9229,
-      "sessions": 2,
-      "valid_insights": 0,
-      "valid_rate": 0.0,
+      "latency_p50_ms": 8326,
+      "latency_p95_ms": 21641,
+      "sessions": 176,
+      "valid_insights": 54,
+      "valid_rate": 0.3068181818181818,
       "valid_rate_ci95": [
-        0.0,
-        0.6576280471103807
+        0.24341617822821957,
+        0.3784733067407753
       ],
       "verdicts": {
-        "error": 2
+        "error": 108,
+        "incorrect": 14,
+        "refused_correct": 54
       }
     },
     "variant": {
-      "latency_p50_ms": 4688,
-      "latency_p95_ms": 3102,
-      "sessions": 2,
-      "valid_insights": 2,
-      "valid_rate": 1.0,
+      "latency_p50_ms": 5420,
+      "latency_p95_ms": 14879,
+      "sessions": 144,
+      "valid_insights": 64,
+      "valid_rate": 0.4444444444444444,
       "valid_rate_ci95": [
-        0.34237195288961925,
-        1.0
+        0.36577544524654837,
+        0.5260006177830725
       ],
       "verdicts": {
-        "correct": 2
+        "correct": 32,
+        "error": 49,
+        "incorrect": 22,
+        "refused_correct": 32,
+        "refused_wrong": 9
       }
     }
   },
-  "run_token": "a5c47cf5",
+  "run_token": "8bcae710",
   "sample_ratio": {
-    "control": 2,
+    "control": 176,
     "ok": true,
-    "variant": 2
+    "variant": 144
   },
-  "sessions": 4
+  "sessions": 320
 }

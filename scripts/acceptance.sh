@@ -86,6 +86,17 @@ PY
 
 if [[ "${1:-}" == "--smoke" ]]; then
   echo "SMOKE OK"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--full" ]]; then
+  echo "[full] loading the pinned Hillstrom cohort"
+  .venv/bin/python -m app.jobs.load
+  echo "[full] validating the oracle against the product schema"
+  .venv/bin/python -m app.jobs.oracle_check
+  echo "[full] probing the UI"
+  curl -fsS "http://${APP_HOST}:${APP_PORT}/" | grep -q sql_compiler_mode
+  echo "ACCEPTANCE OK"
 else
   echo "FlagStrata is up at http://${APP_HOST}:${APP_PORT}/"
 fi
