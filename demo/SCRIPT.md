@@ -1,80 +1,62 @@
-# FlagStrata — Interleaved Presentation + Demo Production Guide (~2:45)
+# FlagStrata — Final Interleaved Video & Voiceover Script (2:56.5)
 
-Everything you need to produce the two tracks (motion-design presentation +
-OBS live demo), record synced voiceover per segment, and cut/merge the final
-under-3-minute submission video (Shotcut / Kdenlive — note: Shotwell is an
-image manager, use Shotcut or Kdenlive for video cutting).
+All 1080p 30fps video assets are already rendered and visually verified — no
+OBS recording needed unless you want to re-shoot a beat.
 
-## Assets already rendered for you (1920×1080, 30 fps)
+## Ready-to-use videos (1920×1080, 30 fps)
 
-- **Combined presentation video:** `demo/presentation.mp4` (85s total)
-- **Individual presentation clips (ready to interleave):**
-  1. `demo/clips/01_hook.mp4` (18s) — The Problem (`flagsmith_events` traps)
-  2. `demo/clips/02_architecture.mp4` (20s) — The Track 01 Experiment (`sql_compiler_mode`)
-  3. `demo/clips/03_causal_refusal.mp4` (16s) — The Collider Trap DAG + HTTP 409 refusal
-  4. `demo/clips/04_results.mp4` (18s) — Local + Cloud replicated results (+13.8 pp / +12.7 pp)
-  5. `demo/clips/05_closing.mp4` (13s) — $1.99 cost, 64/64 oracle, 1-cmd repro, Beta DX notes
-
----
-
-## Step 1 — Record the Live Demo Video in OBS (~80s raw across 3 beats)
-
-**OBS setup (1920×1080, 30 fps, MP4/MKV):**
-Pre-open three windows before hitting Record (zoom 100%, bookmarks bar hidden):
-
-- **Side-by-side pair (tile Left 960×1080 + Right 960×1080):**
-  - **Left window (Variant):** `http://34.220.123.221:18080/?identity=demo-presenter`
-    Confirm the pill reads `Track 01 experiment: environment meta, flag sql_compiler_mode, variation variant`.
-  - **Right window (Control):** `http://34.220.123.221:18080/?identity=demo-contrast`
-    Confirm the pill reads `variation control`.
-- **Full-screen window (1920×1080) with 2 tabs:**
-  - **Tab A:** `http://34.220.123.221:18080/?identity=demo-presenter`
-  - **Tab B:** Flagsmith Console `http://34.220.123.221:8000/` (logged in with `flagstrata-admin@localhost` + password from `.env`), open on **`meta` → Experiments → `compiler-vs-text-to-sql`**.
-
-### Record these 3 live demo clips in OBS:
-
-- **Clip D1 — Side-by-Side Race (30s):**
-  Show the tiled Left (`variant`) + Right (`control`) windows. Click **visit rate** in both, then click **Ask** on Right (`control`) first, and half a second later click **Ask** on Left (`variant`).
-  - Left finishes in ~3s: **`17.7%`**, interval bar, parameterized SQL, audit operators. Scroll Left's SQL slowly while Right keeps spinning.
-  - Right finishes ~15s later: **`The question could not be answered — the control arm's SQL did not execute`** (`CONTROL_SQL_INVALID`). Pause 3 seconds so both outcomes sit side by side cleanly.
-
-- **Clip D2 — Refusals Full-Screen (22s):**
-  Switch to Full-Screen Tab A (`variant`).
-  1. Click **purchase rate among visitors** → **Ask** → ~2s: **`No number is shown`** (`POST_EXPOSURE_COVARIATE · named variable visit`). Pause 4s.
-  2. Click **unknown metric** (`clickthrough rate`) → **Ask** → ~2s: **`No number is shown`** (`UNKNOWN_METRIC · named variable clickthrough`). Pause 3s.
-
-- **Clip D3 — Flagsmith Results Page Full-Screen (28s):**
-  Switch to Tab B (`meta` → `compiler-vs-text-to-sql`).
-  1. Hold 6s on the top summary card (**Users enrolled**, **Winning variation: variant**, **Chance to be best**, **Lift vs control**).
-  2. Scroll slowly down to show `valid_cohort_insight` (primary Occurrence) and `query_latency_ms` (Mean guardrail).
-  3. *(Optional 6s sanity check)* Switch environment dropdown to `hillstrom` → `hillstrom_arm_test` showing 8,000 enrolled and `mens` winning (+63.4%, matching our compiler's 17.7%).
+- **Pre-interleaved master (silent):** `demo/interleaved_silent.mp4` (**176.5s / 2:56.5** — strictly under 3:00)
+- **Full presentation track (silent):** `demo/presentation.mp4` (107.0s)
+- **Full live demo track (silent):** `demo/demo_video.mp4` (87.5s)
+- **Individual clips** in `demo/clips/` (in case you want to reorder or trim in Shotcut / Kdenlive):
+  - `00_intro_story.mp4` (22.0s) — Kinetic motion intro: The Problem + How We Solve It (plain English, zero jargon)
+  - `01_hook.mp4` (18.0s) — Optional technical table breakdown (included in `presentation.mp4`, skipped in the 2:56 master so total stays under 3:00)
+  - `02_architecture.mp4` (20.0s) — Track 01 experiment (`sql_compiler_mode`, `control` vs `variant`)
+  - `D1_side_by_side.mp4` (32.6s) — Live simultaneous side-by-side race (`variant` vs `control`)
+  - `03_causal_refusal.mp4` (16.0s) — Causal DAG collider trap + HTTP 409 refusal
+  - `D2_refusals.mp4` (25.1s) — Live refusals (`POST_EXPOSURE_COVARIATE` + `UNKNOWN_METRIC`)
+  - `D3_flagsmith_results.mp4` (29.8s) — Flagsmith Console (`meta` → `compiler-vs-text-to-sql` 99% winner + `hillstrom_arm_test` cross-check)
+  - `04_results.mp4` (18.0s) — Local + Cloud replicated results (+13.8 pp / +12.7 pp)
+  - `05_closing.mp4` (13.0s) — $1.99 cost, 64/64 oracle, 1-cmd repro, Beta DX notes
 
 ---
 
-## Step 2 — Interleaved Assembly & Voiceover Script (Total: ~2:45)
+## Exact Time-Coded Voiceover Script (for `demo/interleaved_silent.mp4`)
 
-Record audio per block in order, then interleave Presentation (P) and Demo (D) clips:
+### Cut 1 — [0:00–0:22] `00_intro_story.mp4` (Kinetic Motion · 22s)
+- **[0:00–0:11 — Part 1: The Problem]**
+  > "Every product team asks the same simple question after a campaign: *did it actually work?* Today, if you point an AI text-to-SQL bot at your experiment logs, it happily hands back a confident number like +38% — even when the math underneath is silently broken by duplicate rows, collider bias, or hallucinated columns."
+- **[0:11–0:22 — Part 2: How We Solve It]**
+  > "FlagStrata solves this by never letting the AI write SQL directly. The model fills a tiny typed plan; a causal validator checks it — passing safe questions to a deterministic SQL compiler, and deflecting traps into a clean refusal. And we didn't just claim it works — we A/B tested it inside Flagsmith."
 
-### Cut 1 — [0:00–0:18] `01_hook.mp4` (Presentation · 18s)
-> "Flagsmith Experimentation stores raw exposures and outcomes in a single event table. Analysts want to ask plain-English cohort questions over that data — but raw text-to-SQL breaks on self-joins, duplicate at-least-once exposures, and post-treatment collider traps. We built **FlagStrata**, where every answer carries its workings, and unsafe questions are refused, not guessed."
+### Cut 2 — [0:22–0:42] `02_architecture.mp4` (Presentation · 20s)
+> "Here is our Track 01 experiment. We loaded 8,000 real customers from the published Hillstrom e-mail dataset into Flagsmith, then put the analytics engine itself behind a 50/50 multivariate flag — `sql_compiler_mode` in the `meta` environment. Both arms use the exact same LLM at temperature zero: **control** writes raw Postgres SQL, while **variant** compiles a verified semantic plan — measured by Flagsmith on `valid_cohort_insight` and `query_latency_ms`."
 
-### Cut 2 — [0:18–0:38] `02_architecture.mp4` (Presentation · 20s)
-> "Instead of guessing which architecture works better, we tested it as a Track 01 Flagsmith experiment on the app itself. Flag `sql_compiler_mode` in the `meta` environment splits sessions 50/50 on the exact same LLM at temperature zero: **control** writes raw Postgres SQL directly, while **variant** emits a typed semantic plan validated before deterministic SQL compilation — measured by Flagsmith on `valid_cohort_insight` and `query_latency_ms`."
+### Cut 3 — [0:42–1:14] `D1_side_by_side.mp4` (Live Side-by-Side Demo · 32.6s)
+> "Watch both arms race side by side on the exact same question: *what was the visit rate in the mens arm?* — variant compiler on the left, raw text-to-SQL control on the right. In three seconds, variant returns **17.6%** with a 95% confidence interval, clean parameterized read-only SQL with exposure deduplication and quarantine, and the exact operators applied. Meanwhile, control on the right keeps spinning — and fails with `CONTROL_SQL_INVALID`."
 
-### Cut 3 — [0:38–1:08] `Clip D1` — Side-by-Side Race (OBS Demo · 30s)
-> "Here are both arms side by side on the 8,000-customer Hillstrom dataset — variant on the left, control on the right, using pinned identities to illustrate both arms at once. Same question: *what was the visit rate in the mens arm?* In three seconds, the compiler returns **17.7%** with a 95% confidence interval, clean read-only SQL with exposure deduplication and quarantine, and its operator audit trail. Meanwhile, control on the right is still thinking — and fails with `CONTROL_SQL_INVALID`."
+### Cut 4 — [1:14–1:30] `03_causal_refusal.mp4` (Presentation · 16s)
+> "Beyond syntax, the harder trap is causal bias. Filtering purchase rate *among visitors* conditions on an event that happened *after* exposure — opening a collider trap that biases lift roughly five-fold. Our validator catches post-exposure variables before any SQL is emitted and returns a typed HTTP 409 refusal."
 
-### Cut 4 — [1:08–1:24] `03_causal_refusal.mp4` (Presentation · 16s)
-> "Even harder than syntax is causal safety. Conditioning on whether a customer visited *after* receiving an email opens a classic collider trap that breaks randomization and biases lift. Our validator catches post-exposure variables before any SQL is emitted and returns a typed HTTP 409 refusal."
+### Cut 5 — [1:30–1:55] `D2_refusals.mp4` (Live Refusals Demo · 25.1s)
+> "Here it is live. Asking for purchase rate among visitors displays no number at all — refused as `POST_EXPOSURE_COVARIATE` naming `visit`, with zero SQL executed. Asking for an uncollected metric like clickthrough rate is refused cleanly as `UNKNOWN_METRIC` — visually and semantically distinct from a failure."
 
-### Cut 5 — [1:24–1:46] `Clip D2` — Live Refusals (OBS Demo · 22s)
-> "Watch this live. When we ask for purchase rate *among visitors*, FlagStrata displays no number — refused as `POST_EXPOSURE_COVARIATE` naming `visit`, with zero SQL executed. Same for an uncollected metric like clickthrough rate — refused cleanly as `UNKNOWN_METRIC`, clearly distinguished from an error."
+### Cut 6 — [1:55–2:25] `D3_flagsmith_results.mp4` (Live Flagsmith Console · 29.8s)
+> "Now let's look at our Track 01 experiment in Flagsmith: `compiler-vs-text-to-sql`. Across 320 scripted analyst sessions against a 64-question execution-based oracle, Flagsmith confirms **99% winner probability** for the compiler variant — **+38.5% relative lift** on `valid_cohort_insight` while cutting session latency. And switching briefly to the Hillstrom dataset environment confirms our compiler's 17.6% matches Flagsmith's own rollup across all 8,000 customers."
 
-### Cut 6 — [1:46–2:14] `Clip D3` — Flagsmith Results Page (OBS Demo · 28s)
-> "Now let's open our Track 01 experiment in Flagsmith: `compiler-vs-text-to-sql`. We ran 320 scripted analyst sessions against a 64-question execution-based oracle. Flagsmith's Bayesian engine confirms the **variant** compiler is winning with statistical significance on `valid_cohort_insight`, while cutting session latency. And switching to the Hillstrom dataset environment confirms our compiler's 17.7% matches Flagsmith's own rollup to the decimal."
+### Cut 7 — [2:25–2:43] `04_results.mp4` (Presentation · 18s)
+> "Both our reported local run — 44.4% vs 30.7%, a +13.8 percentage point lift, median latency dropping from 8.3 to 5.4 seconds — and an independent 320-session cloud replication at +12.7 points agree. On plain cohort rates, variant scored 24 out of 24 while control errored on all 36."
 
-### Cut 7 — [2:14–2:32] `04_results.mp4` (Presentation · 18s)
-> "Across both our local reported run — 44.4% vs 30.7%, a +13.8 percentage point lift, 99% chance to win, and median latency dropping from 8.3 to 5.4 seconds — and our independent 320-session cloud replication at +12.7 points, the compiler wins cleanly. On plain cohort rates, variant scored 24 out of 24 while control errored on all 36."
+### Cut 8 — [2:43–2:56] `05_closing.mp4` (Presentation · 13s)
+> "Total LLM spend was $1.99 against a hard $5 cap. Everything reproduces from a clean clone with `bash scripts/acceptance.sh --full`, it's live right now at the URL on screen, and we documented six Experimentation Beta DX findings in `docs/flagsmith-feedback.md`. That's FlagStrata."
 
-### Cut 8 — [2:32–2:45] `05_closing.mp4` (Presentation · 13s)
-> "The entire 320-session run cost just $1.99 against a hard $5 cap. Everything reproduces from a clean clone with `bash scripts/acceptance.sh --full`, it's live right now at the URL on screen, and we included six concrete Experimentation Beta DX notes in `docs/flagsmith-feedback.md`. That's FlagStrata."
+---
+
+## Fast mux command (once you record your voiceover `voiceover.wav` or `.mp3`)
+
+If you record one clean audio track over `demo/interleaved_silent.mp4` (or export your mixed audio from Shotcut / Kdenlive / Audacity), you can mux it losslessly in 1 second:
+
+```bash
+ffmpeg -y -i demo/interleaved_silent.mp4 -i voiceover.wav \
+  -c:v copy -c:a aac -b:a 192k -shortest docs/demo_final.mp4
+```

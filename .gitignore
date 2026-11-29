@@ -14,3 +14,5 @@ ui/dist/
 docs/demo.webm
 demo/clips/
 demo/presentation.mp4
+demo/demo_video.mp4
+demo/interleaved_silent.mp4
