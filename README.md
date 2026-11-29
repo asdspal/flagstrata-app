@@ -2,8 +2,9 @@
 
 **Live demo:** http://34.220.123.221:18080/ — a throwaway cloud VM running exactly
 what `bash scripts/acceptance.sh --full` produces locally, including its own fresh
-320-session harness run. For the scripted presenter path use
-`http://34.220.123.221:18080/?identity=demo-presenter` (see `demo/DEMO.md`).
+320-session harness run. For the deterministic variant path use
+`http://34.220.123.221:18080/?identity=demo-presenter` (or `?identity=demo-contrast`
+for the control arm).
 
 The Flagsmith console is at http://34.220.123.221:8000/ — log in with
 `flagstrata-admin@localhost` / `xXdRxBFqJSpjZqqj0yFl1JIMujWRzqU1` to see both experiment results
@@ -117,7 +118,6 @@ $0.004 per analyst session. See `docs/cost_report.md`.
 - `ui/static/` — the single-screen analyst UI (no build step)
 - `app/oracle/questions.yaml` — 64 oracle questions in six families, one family held back
 - `data/` — pinned dataset loader and deterministic sampling
-- `demo/DEMO.md` — presenter script with deterministic identity pinning
 - `scripts/` — acceptance, schema/view installers, stack control
 - `docs/` — run log, readout, cost report, demo-video notes, `flagsmith-feedback.md` (Experimentation Beta DX notes)
 - `tests/` — unit / integration / e2e gates per milestone

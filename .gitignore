@@ -12,12 +12,4 @@ ui/dist/
 
 .run/
 docs/demo.webm
-demo/clips/
-demo/presentation.mp4
-demo/demo_video.mp4
-demo/interleaved_silent.mp4
-demo/flagstrata_final.mp4
-demo/flagstrata_final_subtitled.mp4
-demo/*.flac
-demo/*.wav
-demo/*.mp3
+demo/
