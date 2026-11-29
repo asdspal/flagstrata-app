@@ -1,5 +1,10 @@
 # FlagStrata
 
+**Live demo:** http://34.220.123.221:18080/ — a throwaway cloud VM running exactly
+what `bash scripts/acceptance.sh --full` produces locally; the Flagsmith console
+is at http://34.220.123.221:8000/. For the scripted presenter path use
+`http://34.220.123.221:18080/?identity=demo-presenter` (see `demo/DEMO.md`).
+
 **One command:** `bash scripts/acceptance.sh --full`
 
 FlagStrata answers natural-language questions about a marketing experiment
