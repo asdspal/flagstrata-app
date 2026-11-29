@@ -76,6 +76,149 @@ def create_or_reuse(api: FlagsmithApi, path: str, items: list[dict[str, Any]], n
     return cast(dict[str, Any], api.post(path, body))
 
 
+def ensure_hillstrom_plane(api: FlagsmithApi, project_id: int, env_key: str, settings: Settings) -> dict[str, int]:
+    """Create or reuse the dataset-plane flag, experiment, metrics, segments and overrides."""
+    features = as_list(api.get(f"/api/v1/projects/{project_id}/features/"))
+    feature = first(features, "name", settings.hillstrom_flag_name)
+    if feature is None:
+        feature = api.post(
+            f"/api/v1/projects/{project_id}/features/",
+            {
+                "name": settings.hillstrom_flag_name,
+                "type": "MULTIVARIATE",
+                "default_enabled": True,
+                "initial_value": "control",
+                "description": "Hillstrom e-mail arm replayed through Flagsmith",
+            },
+        )
+
+    options_path = f"/api/v1/projects/{project_id}/features/{feature['id']}/mv-options/"
+    options = as_list(api.get(options_path))
+    for key in ("mens", "womens"):
+        if not any(option.get("key") == key or option.get("string_value") == key for option in options):
+            created = api.post(
+                options_path,
+                {
+                    "feature": feature["id"],
+                    "type": "unicode",
+                    "string_value": key,
+                    "key": key,
+                    "default_percentage_allocation": 33.0,
+                },
+            )
+            options.append(created)
+    options = as_list(api.get(options_path))
+    option_ids = {option.get("key") or option.get("string_value"): option["id"] for option in options}
+
+    metrics_path = f"/api/v1/environments/{env_key}/experiment-metrics/"
+    metrics = as_list(api.get(metrics_path))
+    metric_ids: dict[str, int] = {}
+    for name, event in (("visit_rate", "visit"), ("purchase_rate", "purchase")):
+        metric = first(metrics, "name", name)
+        if metric is None:
+            metric = api.post(
+                metrics_path,
+                {
+                    "name": name,
+                    "description": f"Hillstrom {event} occurrence per exposed identity",
+                    "aggregation": "occurrence",
+                    "direction": "up",
+                    "definition": {"version": 1, "event": event},
+                },
+            )
+            metrics.append(metric)
+        metric_ids[name] = metric["id"]
+
+    experiments_path = f"/api/v1/environments/{env_key}/experiments/"
+    experiments = as_list(api.get(experiments_path))
+    experiment = first(experiments, "name", "hillstrom_arm_test")
+    if experiment is None:
+        experiment = api.post(
+            experiments_path,
+            {
+                "feature": feature["id"],
+                "name": "hillstrom_arm_test",
+                "hypothesis": "Mens and womens e-mail change the visit rate relative to no e-mail.",
+                "metrics": [{"metric": metric_ids["visit_rate"], "expected_direction": "increase"}],
+                "experiment_rollout": {
+                    "enabled": True,
+                    "rollout_percentage": 100,
+                    "feature_state_value": {"type": "string", "value": "control"},
+                    "multivariate_feature_state_values": [
+                        {"multivariate_feature_option": option_ids["mens"], "percentage_allocation": 33.0},
+                        {"multivariate_feature_option": option_ids["womens"], "percentage_allocation": 33.0},
+                    ],
+                },
+            },
+        )
+    experiment_metrics_path = f"/api/v1/environments/{env_key}/experiments/{experiment['id']}/metrics/"
+    attached = as_list(api.get(experiment_metrics_path))
+    for name in ("visit_rate", "purchase_rate"):
+        metric_id = metric_ids[name]
+        if not any(row.get("metric") == metric_id for row in attached):
+            created_row = api.post(experiment_metrics_path, {"metric": metric_id, "expected_direction": "increase"})
+            attached.append(created_row)
+    api.post(
+        f"/api/v1/environments/{env_key}/experiments/{experiment['id']}/start/",
+        {"name": experiment["name"], "hypothesis": experiment["hypothesis"]},
+        expect=(200, 201, 400),
+    )
+
+    segments_path = f"/api/v1/projects/{project_id}/segments/"
+    segments = as_list(api.get(segments_path))
+    segment_ids: dict[str, int] = {}
+    for arm in ("mens", "womens", "control"):
+        name = f"arm_{arm}"
+        segment = first(segments, "name", name)
+        if segment is None:
+            segment = api.post(
+                segments_path,
+                {
+                    "name": name,
+                    "project": project_id,
+                    "rules": [
+                        {
+                            "type": "ALL",
+                            "conditions": [],
+                            "rules": [
+                                {
+                                    "type": "ANY",
+                                    "conditions": [
+                                        {"property": "hillstrom_segment", "operator": "EQUAL", "value": arm}
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                },
+            )
+            segments.append(segment)
+        segment_ids[arm] = segment["id"]
+
+    override_path = f"/api/v1/environments/{env_key}/features/{feature['id']}/create-segment-override/"
+    for arm, segment_id in segment_ids.items():
+        mv_values = []
+        if arm in option_ids:
+            mv_values = [{"multivariate_feature_option": option_ids[arm], "percentage_allocation": 100.0}]
+        response = api.post(
+            override_path,
+            {
+                "segment": segment_id,
+                "enabled": True,
+                "feature_state_value": {"type": "unicode", "string_value": arm},
+                "feature_segment": {"segment": segment_id, "priority": 0},
+                "multivariate_feature_state_values": mv_values,
+            },
+            expect=(200, 201, 400),
+        )
+        # Re-running setup can make Flagsmith reject an already-present override as a
+        # plain 400. Object existence is verified by the integration test rather than
+        # by treating creation as the only success path.
+        _ = response
+
+    return {"hillstrom_feature": feature["id"], "hillstrom_experiment": experiment["id"]}
+
+
 def setup() -> dict[str, int]:
     settings = get_settings()
     api = FlagsmithApi(settings)
@@ -118,6 +261,8 @@ def setup() -> dict[str, int]:
                 "FLAGSMITH_META_ENV_KEY": env_keys["meta"],
             }
         )
+
+        hillstrom_ids = ensure_hillstrom_plane(api, project["id"], env_keys["hillstrom"], settings)
 
         features = as_list(api.get(f"/api/v1/projects/{project['id']}/features/"))
         feature = first(features, "name", settings.compiler_mode_flag_name)
@@ -253,6 +398,7 @@ def setup() -> dict[str, int]:
             "project": project["id"],
             "feature": feature["id"],
             "experiment": experiment["id"],
+            **hillstrom_ids,
             "start_status": 0 if isinstance(start, dict) else 1,
         }
     finally:

@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     run_spend_cap_usd: float = 5.0
 
     dataset_url: str = "https://hillstorm1.s3.us-east-2.amazonaws.com/hillstorm_no_indices.csv.gz"
+    dataset_cache_path: str = "./data/cache/hillstorm_no_indices.csv.gz"
     dataset_sha256: str = "bab6578f60db5d792f1c2372c502f029152a5249cf5ea84390f3b7f885d7234f"
     sample_size: int = 8_000
     sample_seed: int = 20_261_128
