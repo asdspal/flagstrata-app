@@ -560,12 +560,16 @@ async def index() -> HTMLResponse:
 
 
 @app.get("/api/config")
-async def ui_config() -> JSONResponse:
+async def ui_config(request: Request) -> JSONResponse:
     settings = get_settings()
+    # derive the Flagsmith console URL from the caller's host so remote judges
+    # reach the deployment rather than their own localhost
+    host = request.headers.get("host", "localhost").split(":")[0]
+    console_base = f"http://{host}:8000"
     return JSONResponse(
         {
             "environment_key": settings.flagsmith_hillstrom_env_key,
-            "experiment_url": f"{settings.flagsmith_api_url}/project/1/environment/{settings.flagsmith_hillstrom_env_key}/experiments/2",
+            "experiment_url": f"{console_base}/project/1/environment/{settings.flagsmith_hillstrom_env_key}/experiments/2",
         }
     )
 
