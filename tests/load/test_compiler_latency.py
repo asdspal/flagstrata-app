@@ -1,3 +1,4 @@
+import os
 import statistics
 import time
 import uuid
@@ -13,18 +14,18 @@ from app.executor import fetch_readonly
 from app.plan import SemanticPlan
 from app.state import state_dsn
 
-EVIDENCE = Path(__file__).resolve().parents[3] / "workspace" / "flagstrata" / "3_implementation" / "plan" / "evidence" / "M2.6.txt"
+EVIDENCE_DIR = Path(__file__).resolve().parents[3] / "workspace" / "flagstrata" / "3_implementation" / "plan" / "evidence"
 ENVIRONMENT_KEY = "m2latency0000"
 THRESHOLD_MS = 1500.0
 
 
-def latency_plan() -> SemanticPlan:
+def latency_plan(environment_key: str, variations: list[str]) -> SemanticPlan:
     return SemanticPlan.model_validate(
         {
             "schema_version": "1",
-            "scope": {"environment_key": ENVIRONMENT_KEY, "feature_name": "hillstrom_arm"},
+            "scope": {"environment_key": environment_key, "feature_name": "hillstrom_arm"},
             "operators": ["clean_exposures", "cohort_aggregate"],
-            "variations": [f"var{index:02d}" for index in range(20)],
+            "variations": variations,
             "metric": {"event": "visit", "aggregation": "rate"},
             "covariates": [],
             "filters": [],
@@ -94,17 +95,24 @@ async def seed_latency_cohort(identity_count: int) -> None:
 @pytest.mark.asyncio
 async def test_compiler_turn_p95_excluding_model():
     settings = get_settings()
-    await seed_latency_cohort(settings.sample_size)
-    sql, params = compile_plan(latency_plan())
+    real_env = os.environ.get("LATENCY_ENVIRONMENT_KEY", "")
+    if real_env:
+        variations = ["control", "mens", "womens"]
+        environment_key = real_env
+    else:
+        variations = [f"var{index:02d}" for index in range(20)]
+        environment_key = ENVIRONMENT_KEY
+        await seed_latency_cohort(settings.sample_size)
+    sql, params = compile_plan(latency_plan(environment_key, variations))
     warmup = await fetch_readonly(sql, params)
-    assert len(warmup) == 20
+    assert len(warmup) == len(variations)
 
     timings_ms = []
     for _ in range(20):
         started = time.perf_counter()
         rows = await fetch_readonly(sql, params)
         elapsed = (time.perf_counter() - started) * 1000
-        assert len(rows) == 20
+        assert len(rows) == len(variations)
         timings_ms.append(elapsed)
 
     ordered = sorted(timings_ms)
@@ -114,7 +122,9 @@ async def test_compiler_turn_p95_excluding_model():
         "M2.6 compiler latency, model call stubbed/excluded",
         "cohort: synthetic, seeded in this test; M3.5 re-runs against the real cohort",
         f"sample_size_identities={settings.sample_size}",
-        "result_rows=20",
+        f"result_rows={len(variations)}",
+        f"environment_key={environment_key}",
+        f"cohort={'real' if real_env else 'synthetic'}",
         "samples=20",
         "warmup=1 un-timed execution",
         f"mean_ms={mean:.2f}",
@@ -124,5 +134,6 @@ async def test_compiler_turn_p95_excluding_model():
         "timings_ms=" + ",".join(f"{value:.2f}" for value in timings_ms),
         f"run_token={uuid.uuid4().hex[:8]}",
     ]
-    EVIDENCE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    evidence = EVIDENCE_DIR / ("M3.5-latency.txt" if real_env else "M2.6.txt")
+    evidence.write_text("\n".join(lines) + "\n", encoding="utf-8")
     assert p95 < THRESHOLD_MS
