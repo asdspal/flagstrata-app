@@ -22,3 +22,11 @@ python3.14 -m venv .venv
 .venv/bin/mypy app
 .venv/bin/python -m pytest tests/unit tests/integration -q
 ```
+
+## One-command smoke
+
+```sh
+bash scripts/acceptance.sh --smoke
+```
+
+The command brings up the local Flagsmith stack, creates or reuses the local setup, seeds the M0 fixture, starts the API, posts one question and prints `SMOKE OK` as its last line. This host uses `APP_PORT=18080` because port 8080 is already occupied.
