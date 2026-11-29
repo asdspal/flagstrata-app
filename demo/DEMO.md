@@ -4,6 +4,13 @@ A presenter guide. No prior knowledge needed — follow it top to bottom.
 Everything here has been tested end-to-end; the timings in brackets are what
 you should expect.
 
+**Hosted demo:** the live deployment is at **http://34.220.123.221:18080/** —
+replace every `localhost:18080` below with it, and `localhost:8000` with
+`34.220.123.221:8000` for the Flagsmith console. The pinned-identity URLs become
+`http://34.220.123.221:18080/?identity=demo-presenter` and
+`http://34.220.123.221:18080/?identity=demo-contrast`. Skip step 1 of the
+pre-demo checklist (the stack is already running).
+
 ## What you are showing (one paragraph to memorize)
 
 FlagStrata answers plain-language questions about a marketing experiment with
