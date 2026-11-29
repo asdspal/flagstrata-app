@@ -11,3 +11,5 @@ ui/dist/
 *.pyc
 
 .run/
+docs/demo.webm
+.run/
