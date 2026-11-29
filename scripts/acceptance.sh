@@ -69,6 +69,13 @@ for attempt in $(seq 1 60); do
   sleep 1
 done
 
+if [[ "${1:-}" == "--full" ]]; then
+  echo "[full] loading the pinned Hillstrom cohort"
+  .venv/bin/python -m app.jobs.load
+  echo "[full] validating the oracle against the product schema"
+  .venv/bin/python -m app.jobs.oracle_check
+fi
+
 APP_HOST="$APP_HOST" APP_PORT="$APP_PORT" .venv/bin/python - <<'PY'
 import json
 import os
@@ -86,6 +93,7 @@ payload = {
     "feature_name": env.get("HILLSTROM_FLAG_NAME", "hillstrom_arm"),
     "question": "What was the visit rate in the mens arm?",
     "identity_key": "sess-0001",
+    "arm": "variant",
 }
 request = urllib.request.Request(
     f"http://{host}:{port}/ask",
@@ -106,10 +114,6 @@ if [[ "${1:-}" == "--smoke" ]]; then
 fi
 
 if [[ "${1:-}" == "--full" ]]; then
-  echo "[full] loading the pinned Hillstrom cohort"
-  .venv/bin/python -m app.jobs.load
-  echo "[full] validating the oracle against the product schema"
-  .venv/bin/python -m app.jobs.oracle_check
   echo "[full] probing the UI"
   curl -fsS "http://${APP_HOST}:${APP_PORT}/" | grep -q sql_compiler_mode
   echo "ACCEPTANCE OK"
