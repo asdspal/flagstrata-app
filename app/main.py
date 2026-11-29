@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import math
@@ -17,12 +18,13 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.audit import build_audit
-from app.compiler import compile_question_stub
 from app.config import get_settings
 from app.emit import EMITTER_VERSION, compile_plan
 from app.executor import SqlExecutionError, fetch_readonly
+from app.llm import ModelCallError, ModelClient, SpendTracker
 from app.log import append_run_log
 from app.plan import SemanticPlan, parse_plan
+from app.prompts import build_prompt
 from app.semantics import load_hillstrom_context
 from app.state import json_text, state_fetchrow, utcnow
 from app.validate import RequestScope, validate
@@ -186,6 +188,47 @@ async def run_compiled_query(plan: SemanticPlan) -> tuple[dict[str, Any], str, s
     return body, sql, sql_hash
 
 
+VOCABULARY: dict[str, Any] = {
+    "events": ["$flag_exposure", "visit", "purchase"],
+    "traits": ["channel", "zip_code", "newbie", "history_segment", "history", "recency"],
+    "variations": ["control", "mens", "womens"],
+    "feature_name": "hillstrom_arm",
+}
+
+SPEND_TRACKER = SpendTracker(cap_usd=get_settings().run_spend_cap_usd)
+
+
+def evaluate_arm(identity_key: str) -> str:
+    """Serve the meta-experiment arm; the SDK records the exposure (R-010)."""
+    from flagsmith import Flagsmith
+
+    settings = get_settings()
+    client = Flagsmith(environment_key=settings.flagsmith_meta_env_key, api_url=f"{settings.flagsmith_api_url}/api/v1/")
+    flags = client.get_identity_flags(identity_key, transient=True)
+    value = flags.get_feature_value("sql_compiler_mode")
+    return str(value) if value in ("control", "variant") else "control"
+
+
+def refusal_text(text: str) -> str | None:
+    upper = text.strip().upper()
+    if upper.startswith("REFUSE"):
+        for code in ("POST_EXPOSURE_COVARIATE", "SCOPE_MISMATCH", "UNSUPPORTED_OPERATOR", "UNKNOWN_METRIC"):
+            if code in upper:
+                return code
+        return "SCOPE_MISMATCH"
+    return None
+
+
+def first_numeric(rows: list[Any]) -> float | None:
+    if not rows:
+        return None
+    row = rows[0]
+    for value in dict(row).values():
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value)
+    return None
+
+
 async def insert_question(request_body: AskRequest) -> int:
     row = await state_fetchrow(
         """
@@ -286,7 +329,103 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
     started_at = utcnow()
     question_id = await insert_question(request_body)
     scope = RequestScope(request_body.environment_key.strip(), request_body.feature_name.strip())
-    raw_plan = compile_question_stub(request_body.question, scope)
+    arm = request_body.arm if request_body.arm in ("control", "variant") else await asyncio.to_thread(evaluate_arm, request_body.identity_key)
+    settings_for_prompt = get_settings()
+    prompt = build_prompt(arm, request_body.question, VOCABULARY, environment_key=request_body.environment_key)
+    client = ModelClient(settings=settings_for_prompt, tracker=SPEND_TRACKER)
+    try:
+        turn = await asyncio.to_thread(client.call_arm, arm, prompt)
+    except ModelCallError as exc:
+        return error_response(504, "MODEL_TURN_FAILED", "the model turn exhausted its counted retries", request, {"detail": str(exc)})
+
+    refusal_code = refusal_text(turn.text)
+    if refusal_code is not None:
+        ended_at = utcnow()
+        latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
+        refusal_body: dict[str, Any] = {
+            "verdict": "refused",
+            "reason_code": refusal_code,
+            "reason": f"the {arm} arm refused the question as {refusal_code}",
+            "named_variable": None,
+            "audit": {"operators": [], "instruction_version": "flagstrata-instructions-v1"},
+            "correlation_id": correlation_id(request),
+        }
+        await insert_session_run(
+            request_body,
+            arm=arm,
+            question_id=question_id,
+            plan_id=None,
+            compiled_query_id=None,
+            started_at=started_at,
+            latency_ms=latency_ms,
+            model_id=turn.model_id,
+        )
+        append_run_log(
+            settings.run_log_path,
+            {
+                "correlation_id": refusal_body["correlation_id"],
+                "question": request_body.question,
+                "arm": arm,
+                "rows": 0,
+                "verdict": "refused",
+                "reason_code": refusal_code,
+                "model_id": turn.model_id,
+                "latency_ms": latency_ms,
+            },
+        )
+        return JSONResponse(status_code=409, content=refusal_body)
+
+    if arm == "control":
+        from app.plan import strip_code_fence as strip_fence
+
+        sql_text = strip_fence(turn.text)
+        try:
+            rows = await fetch_readonly(sql_text)
+        except SqlExecutionError as exc:
+            return error_response(422, "CONTROL_SQL_INVALID", "the control arm's SQL failed the read-only guards", request, {"detail": str(exc)})
+        except asyncpg.PostgresError as exc:
+            return error_response(422, "CONTROL_SQL_INVALID", "the control arm's SQL did not execute", request, {"detail": str(exc)[:300]})
+        value = first_numeric(rows)
+        if value is None:
+            return error_response(422, "CONTROL_SQL_INVALID", "the control arm's SQL returned no numeric answer", request)
+        ended_at = utcnow()
+        latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
+        control_body: dict[str, Any] = {
+            "verdict": "answered",
+            "arm": arm,
+            "answer": {"metric": "custom_sql", "value": value, "unit": "number", "n_identities": len(rows)},
+            "lift": None,
+            "interval": None,
+            "sql": sql_text,
+            "rows_returned": len(rows),
+            "audit": {"operators": ["text_to_sql"], "instruction_version": "flagstrata-instructions-v1"},
+            "correlation_id": correlation_id(request),
+        }
+        await insert_session_run(
+            request_body,
+            arm=arm,
+            question_id=question_id,
+            plan_id=None,
+            compiled_query_id=None,
+            started_at=started_at,
+            latency_ms=latency_ms,
+            model_id=turn.model_id,
+        )
+        append_run_log(
+            settings.run_log_path,
+            {
+                "correlation_id": control_body["correlation_id"],
+                "question": request_body.question,
+                "arm": arm,
+                "rows": len(rows),
+                "verdict": "answered",
+                "model_id": turn.model_id,
+                "latency_ms": latency_ms,
+            },
+        )
+        return JSONResponse(status_code=200, content=control_body)
+
+    raw_plan = turn.text
 
     try:
         plan = parse_plan(raw_plan)
@@ -307,13 +446,13 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
         latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
         await insert_session_run(
             request_body,
-            arm="refused",
+            arm=arm,
             question_id=question_id,
             plan_id=plan_id,
             compiled_query_id=None,
             started_at=started_at,
             latency_ms=latency_ms,
-            model_id="deterministic-stub",
+            model_id=turn.model_id,
         )
         body: dict[str, Any] = {
             "verdict": "refused",
@@ -346,13 +485,13 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
     latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
     await insert_session_run(
         request_body,
-        arm="control",
+        arm=arm,
         question_id=question_id,
         plan_id=plan_id,
         compiled_query_id=compiled_query_id,
         started_at=started_at,
         latency_ms=latency_ms,
-        model_id="deterministic-stub",
+        model_id=turn.model_id,
     )
     append_run_log(
         settings.run_log_path,
