@@ -3,27 +3,33 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import asyncpg
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.compiler import compile_question_stub
 from app.config import get_settings
 from app.executor import SqlExecutionError, fetch_readonly
 from app.log import append_run_log
+from app.plan import SemanticPlan, parse_plan
+from app.semantics import load_hillstrom_context
+from app.state import json_text, state_fetchrow, utcnow
+from app.validate import RequestScope, validate
 
 app = FastAPI(title="FlagStrata")
 
 FIXED_QUESTION = "What was the visit rate in the mens arm?"
 SKELETON_SQL = """
-SELECT 1.0 * COUNT(DISTINCT CASE WHEN e.event = 'visit' THEN e.identifier END)
+SELECT 1.0 * COUNT(DISTINCT CASE WHEN e.event = $4 THEN e.identifier END)
        / COUNT(DISTINCT x.identifier) AS value,
        COUNT(DISTINCT x.identifier) AS n_identities,
        MAX(e.timestamp) AS data_as_of
@@ -33,13 +39,13 @@ FROM (
     WHERE environment_key = $1
       AND event = '$flag_exposure'
       AND feature_name = $2
-      AND value = 'mens'
+      AND value = $3
     GROUP BY identifier
 ) x
 LEFT JOIN flagsmith_events e
   ON e.identifier = x.identifier
  AND e.environment_key = $1
- AND e.event = 'visit'
+ AND e.event = $4
  AND e.timestamp >= x.t0
 """
 
@@ -47,10 +53,10 @@ LEFT JOIN flagsmith_events e
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    environment_key: str = Field(max_length=64)
-    feature_name: str = Field(max_length=128)
+    environment_key: str = Field(min_length=1, max_length=64)
+    feature_name: str = Field(min_length=1, max_length=128)
     question: str = Field(min_length=4, max_length=500)
-    identity_key: str = Field(max_length=128)
+    identity_key: str = Field(min_length=1, max_length=128)
     arm: str = "auto"
 
 
@@ -71,19 +77,23 @@ async def add_correlation_id(
     return response
 
 
-@app.exception_handler(SqlExecutionError)
-async def sql_execution_error_handler(request: Request, exc: SqlExecutionError) -> JSONResponse:
+def error_response(status_code: int, code: str, message: str, request: Request, details: dict[str, Any] | None = None) -> JSONResponse:
     return JSONResponse(
-        status_code=503,
+        status_code=status_code,
         content={
             "error": {
-                "code": "WAREHOUSE_UNAVAILABLE",
-                "message": str(exc),
+                "code": code,
+                "message": message,
                 "correlation_id": correlation_id(request),
-                "details": {},
+                "details": details or {},
             }
         },
     )
+
+
+@app.exception_handler(SqlExecutionError)
+async def sql_execution_error_handler(request: Request, exc: SqlExecutionError) -> JSONResponse:
+    return error_response(503, "WAREHOUSE_UNAVAILABLE", str(exc), request)
 
 
 def rate_interval(value: float, n: int) -> dict[str, float | str]:
@@ -98,8 +108,28 @@ def rate_interval(value: float, n: int) -> dict[str, float | str]:
     }
 
 
-async def run_skeleton_query(environment_key: str, feature_name: str) -> tuple[dict[str, Any], str]:
-    rows = await fetch_readonly(SKELETON_SQL, (environment_key, feature_name))
+def plan_hash(plan: SemanticPlan) -> str:
+    return hashlib.sha256(json_text(plan.model_dump(mode="json")).encode()).hexdigest()
+
+
+def audit_block(plan: SemanticPlan, data_as_of: str, model_id: str = "deterministic-stub") -> dict[str, Any]:
+    return {
+        "operators_applied": [str(operator) for operator in plan.operators],
+        "covariate": plan.covariates[0] if plan.covariates else None,
+        "plan_sha256": plan_hash(plan),
+        "data_as_of": data_as_of,
+        "model_id": model_id,
+        "dialect": "postgresql",
+    }
+
+
+async def run_skeleton_query(
+    environment_key: str,
+    feature_name: str,
+    variation: str = "mens",
+    metric_event: str = "visit",
+) -> tuple[dict[str, Any], str]:
+    rows = await fetch_readonly(SKELETON_SQL, (environment_key, feature_name, variation, metric_event))
     row = rows[0] if rows else None
     value = float(row["value"]) if row is not None and row["value"] is not None else 0.0
     n = int(row["n_identities"]) if row is not None else 0
@@ -111,42 +141,204 @@ async def run_skeleton_query(environment_key: str, feature_name: str) -> tuple[d
     sql_hash = hashlib.sha256(SKELETON_SQL.encode()).hexdigest()
     body: dict[str, Any] = {
         "verdict": "answered",
-        "arm": "control",
-        "answer": {"metric": "visit_rate", "value": value, "unit": "rate", "n_identities": n},
+        "arm": variation,
+        "answer": {"metric": f"{metric_event}_rate", "value": value, "unit": "rate", "n_identities": n},
         "lift": None,
         "interval": rate_interval(value, n),
         "sql": SKELETON_SQL.strip(),
         "rows_returned": len(rows),
-        "audit": {
-            "operators_applied": ["clean_exposures", "cohort_aggregate"],
-            "covariate": None,
-            "plan_sha256": sql_hash,
-            "data_as_of": data_as_of_text,
-            "model_id": "SKELETON",
-            "dialect": "postgresql",
-        },
+        "data_as_of": data_as_of_text,
     }
     return body, sql_hash
 
 
+async def insert_question(request_body: AskRequest) -> int:
+    row = await state_fetchrow(
+        """
+        INSERT INTO cohort_question (environment_key, feature_name, question_text, session_identity, created_at)
+        VALUES ($1,$2,$3,$4,$5)
+        RETURNING id
+        """,
+        (
+            request_body.environment_key,
+            request_body.feature_name,
+            request_body.question,
+            request_body.identity_key,
+            utcnow(),
+        ),
+    )
+    if row is None:
+        raise RuntimeError("cohort_question insert returned no id")
+    return int(row["id"])
+
+
+async def insert_plan(question_id: int, plan: SemanticPlan, verdict_status: str, refusal_reason: str | None) -> int:
+    row = await state_fetchrow(
+        """
+        INSERT INTO semantic_plan
+            (question_id, environment_key, schema_version, plan_json, operators_json,
+             validator_verdict, refusal_reason, created_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+        RETURNING id
+        """,
+        (
+            question_id,
+            plan.scope.environment_key,
+            plan.schema_version,
+            json_text(plan.model_dump(mode="json")),
+            json_text([str(operator) for operator in plan.operators]),
+            verdict_status,
+            refusal_reason,
+            utcnow(),
+        ),
+    )
+    if row is None:
+        raise RuntimeError("semantic_plan insert returned no id")
+    return int(row["id"])
+
+
+async def insert_compiled_query(plan_id: int, environment_key: str, sql: str, sql_hash: str) -> int:
+    row = await state_fetchrow(
+        """
+        INSERT INTO compiled_query
+            (plan_id, environment_key, dialect, sql_text, sql_sha256, emitter_version, created_at)
+        VALUES ($1,$2,'postgresql',$3,$4,$5,$6)
+        RETURNING id
+        """,
+        (plan_id, environment_key, sql, sql_hash, "m1-skeleton", utcnow()),
+    )
+    if row is None:
+        raise RuntimeError("compiled_query insert returned no id")
+    return int(row["id"])
+
+
+async def insert_session_run(
+    request_body: AskRequest,
+    *,
+    arm: str,
+    question_id: int,
+    plan_id: int | None,
+    compiled_query_id: int | None,
+    started_at: datetime,
+    latency_ms: int,
+    model_id: str,
+) -> None:
+    await state_fetchrow(
+        """
+        INSERT INTO session_run
+            (identity_key, environment_key, arm, question_id, plan_id, compiled_query_id,
+             retry_count, latency_ms, model_id, started_at, ended_at)
+        VALUES ($1,$2,$3,$4,$5,$6,0,$7,$8,$9,$10)
+        RETURNING id
+        """,
+        (
+            request_body.identity_key,
+            request_body.environment_key,
+            arm,
+            question_id,
+            plan_id,
+            compiled_query_id,
+            latency_ms,
+            model_id,
+            started_at,
+            utcnow(),
+        ),
+    )
+
+
 @app.post("/ask")
-async def ask(request_body: AskRequest, request: Request) -> dict[str, Any]:
+async def ask(request_body: AskRequest, request: Request) -> Response:
     settings = get_settings()
-    body, sql_hash = await run_skeleton_query(request_body.environment_key, request_body.feature_name)
-    body["correlation_id"] = correlation_id(request)
+    started_at = utcnow()
+    question_id = await insert_question(request_body)
+    scope = RequestScope(request_body.environment_key.strip(), request_body.feature_name.strip())
+    raw_plan = compile_question_stub(request_body.question, scope)
+
+    try:
+        plan = parse_plan(raw_plan)
+    except (ValidationError, json.JSONDecodeError) as exc:
+        return error_response(422, "PLAN_INVALID", "the model output did not satisfy the closed plan schema", request, {"detail": str(exc)})
+
+    context = load_hillstrom_context()
+    verdict = validate(plan, scope, context)
+    plan_id = await insert_plan(
+        question_id,
+        plan,
+        verdict.status,
+        verdict.reason_code if verdict.status == "refused" else None,
+    )
+
+    if verdict.status == "refused":
+        ended_at = utcnow()
+        latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
+        await insert_session_run(
+            request_body,
+            arm="refused",
+            question_id=question_id,
+            plan_id=plan_id,
+            compiled_query_id=None,
+            started_at=started_at,
+            latency_ms=latency_ms,
+            model_id="deterministic-stub",
+        )
+        body: dict[str, Any] = {
+            "verdict": "refused",
+            "reason_code": verdict.reason_code,
+            "reason": verdict.reason,
+            "named_variable": verdict.named_variable,
+            "audit": audit_block(plan, ended_at.isoformat()),
+            "correlation_id": correlation_id(request),
+        }
+        append_run_log(
+            settings.run_log_path,
+            {
+                "correlation_id": body["correlation_id"],
+                "question": request_body.question,
+                "arm": "refused",
+                "plan_sha256": cast(dict[str, Any], body["audit"])["plan_sha256"],
+                "rows": 0,
+                "verdict": "refused",
+                "reason_code": verdict.reason_code,
+            },
+        )
+        return JSONResponse(status_code=409, content=body)
+
+    variation = plan.variations[0]
+    answer_body, sql_hash = await run_skeleton_query(
+        request_body.environment_key,
+        request_body.feature_name,
+        variation,
+        plan.metric.event,
+    )
+    answer_body["audit"] = audit_block(plan, str(answer_body["data_as_of"]))
+    del answer_body["data_as_of"]
+    answer_body["correlation_id"] = correlation_id(request)
+    compiled_query_id = await insert_compiled_query(plan_id, request_body.environment_key, str(answer_body["sql"]), sql_hash)
+    ended_at = utcnow()
+    latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
+    await insert_session_run(
+        request_body,
+        arm="control",
+        question_id=question_id,
+        plan_id=plan_id,
+        compiled_query_id=compiled_query_id,
+        started_at=started_at,
+        latency_ms=latency_ms,
+        model_id="deterministic-stub",
+    )
     append_run_log(
         settings.run_log_path,
         {
-            "correlation_id": body["correlation_id"],
+            "correlation_id": answer_body["correlation_id"],
             "question": request_body.question,
-            "arm": body["arm"],
+            "arm": answer_body["arm"],
+            "plan_sha256": cast(dict[str, Any], answer_body["audit"])["plan_sha256"],
             "sql_sha256": sql_hash,
-            "rows": body["rows_returned"],
-            "verdict": body["verdict"],
-            "skeleton": True,
+            "rows": answer_body["rows_returned"],
+            "verdict": answer_body["verdict"],
         },
     )
-    return body
+    return JSONResponse(status_code=200, content=answer_body)
 
 
 @app.get("/healthz")
@@ -176,7 +368,7 @@ async def healthz(request: Request) -> JSONResponse:
         "status": status,
         "warehouse": {"ok": warehouse_ok, "view": settings.events_view, "detail": warehouse_detail},
         "model": {"ok": model_ok, "model_id": settings.llm_model, "detail": model_detail},
-        "version": "m0-skeleton",
+        "version": "m1-refusals",
         "correlation_id": correlation_id(request),
     }
     return JSONResponse(status_code=200 if warehouse_ok else 503, content=payload)
@@ -192,7 +384,7 @@ async def index() -> HTMLResponse:
     except (SqlExecutionError, asyncpg.PostgresError, OSError) as exc:
         content = f"<em>warehouse unavailable: {exc}</em>"
     html = f"""<!doctype html>
-<html><head><title>FlagStrata M0</title></head>
+<html><head><title>FlagStrata M1</title></head>
 <body><main><h1>FlagStrata walking skeleton</h1>
 <p>Question: {FIXED_QUESTION}</p><p>Answer: {content}</p>
 </main></body></html>"""

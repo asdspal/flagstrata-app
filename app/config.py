@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     pgdatabase: str = "flagsmith"
     pguser: str = "flagstrata_reader"
     pgpassword: str = ""
+    postgres_user: str = "postgres"
+    postgres_password: str = "password"
     compiler_db_role: str = "flagstrata_reader"
     sql_statement_timeout_ms: int = 10_000
     sql_row_cap: int = 5_000

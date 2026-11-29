@@ -21,6 +21,7 @@ set -a
 set +a
 
 .venv/bin/python scripts/install_events_view.py
+.venv/bin/python scripts/install_product_schema.py
 .venv/bin/python -m app.jobs.seed_skeleton
 
 APP_PORT="${APP_PORT:-8080}"
