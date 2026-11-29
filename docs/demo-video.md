@@ -10,7 +10,7 @@ a re-run.
   to YouTube/Vimeo as unlisted or public and paste the https URL here before
   submitting>
 - Local file: `docs/demo.mp4`
-- Measured duration: 82 seconds — inside the three minutes limit.
+- Measured duration: 92 seconds — inside the three minutes limit.
 
 ## Shot list (time budget in brackets, sums inside three minutes)
 
