@@ -40,6 +40,24 @@ oracle question set, starts the analyst API and single-screen UI on
 
 ## How Flagsmith is used
 
+### Why Flagsmith is core (not a bolt-on flag)
+
+- **Built directly on Flagsmith's event contract:** Flagsmith deliberately keeps
+  its core UI lean (safe feature flags + Bayesian business metrics rather than a
+  full BI suite) while storing raw exposures and outcomes in its event
+  warehouse (`experimentation_sdkexperimentationevent`). FlagStrata encodes
+  **Flagsmith's exact attribution invariants** — earliest `$flag_exposure`,
+  cross-variation quarantine, inclusive post-exposure attribution, and
+  pre-treatment `traits` anchoring — straight into its deterministic SQL
+  compiler. That is why the compiler's `17.6%` matches Flagsmith's own results
+  page to the decimal.
+- **Closed-loop AI architecture rollout:** Swapping raw text-to-SQL for a
+  constrained semantic compiler carries a real accuracy-vs-latency trade-off
+  that shouldn't be shipped on vibes. Flagsmith's `sql_compiler_mode` flag +
+  Bayesian engine (`valid_cohort_insight` Occurrence + `query_latency_ms` Mean
+  guardrail + SRM check) turns that architecture decision into a measurable,
+  reversible rollout backed by 99% win probability.
+
 FlagStrata uses **two separate environments** in one Flagsmith project so the
 Track 01 experiment never collides with the dataset being queried:
 
