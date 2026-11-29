@@ -85,12 +85,13 @@ def download_dataset(settings: Settings | None = None) -> Path:
     return path
 
 
+ARM_BY_SEGMENT = {"Mens E-Mail": "mens", "Womens E-Mail": "womens", "No E-Mail": "control"}
+
+
 def arm_for(raw: dict[str, str]) -> str:
-    if raw["mens"] == "1":
-        return "mens"
-    if raw["womens"] == "1":
-        return "womens"
-    return "control"
+    # The e-mail arm lives in the segment column; the mens/womens flags are
+    # merchandise purchase history, present in every row, and never the treatment.
+    return ARM_BY_SEGMENT[raw["segment"]]
 
 
 def read_rows(path: Path) -> list[DatasetRow]:
@@ -206,6 +207,11 @@ def redate_events(
     now_date = now.date()
     latest_date = latest.date()
     shift = timedelta(days=(now_date - latest_date).days)
+    if latest + shift > now:
+        # Whole-day shifts preserve hour of day but can push the final day's
+        # events past the load moment; the platform's window ends at refresh
+        # time, so future events would silently drop out of its rollups.
+        shift -= timedelta(days=1)
     return [
         EventSpec(
             environment_key=event.environment_key,
