@@ -21,34 +21,34 @@ OBS recording needed unless you want to re-shoot a beat.
 
 ---
 
-## Exact Time-Coded Voiceover Script (for `demo/interleaved_silent.mp4`)
+## Exact Time-Coded Voiceover Script (calibrated to ~1.9 words/sec — calm, unhurried pace)
 
 ### Cut 1 — [0:00–0:22] `00_intro_story.mp4` (Kinetic Motion · 22s)
-- **[0:00–0:11 — Part 1: The Problem]**
-  > "Every product team asks the same simple question after a campaign: *did it actually work?* Today, if you point an AI text-to-SQL bot at your experiment logs, it happily hands back a confident number like +38% — even when the math underneath is silently broken by duplicate rows, collider bias, or hallucinated columns."
-- **[0:11–0:22 — Part 2: How We Solve It]**
-  > "FlagStrata solves this by never letting the AI write SQL directly. The model fills a tiny typed plan; a causal validator checks it — passing safe questions to a deterministic SQL compiler, and deflecting traps into a clean refusal. And we didn't just claim it works — we A/B tested it inside Flagsmith."
+- **[0:00–0:11 — Part 1: The Problem · 20 words]**
+  > "Point raw AI text-to-SQL at experiment logs, and it returns confident numbers — even when the math underneath is silently broken."
+- **[0:11–0:22 — Part 2: How We Solve It · 21 words]**
+  > "FlagStrata never lets AI write SQL. It compiles a typed causal plan, refuses traps — and we A/B tested it inside Flagsmith."
 
-### Cut 2 — [0:22–0:42] `02_architecture.mp4` (Presentation · 20s)
-> "Flagsmith is core on both sides of the loop: our compiler encodes Flagsmith's exact event-warehouse attribution rules, and we use Flagsmith itself to safely A/B test shipping it. On the 8,000-customer Hillstrom dataset, multivariate flag `sql_compiler_mode` in `meta` splits sessions 50/50 on the exact same LLM at temperature zero — **control** writes raw Postgres SQL, **variant** compiles a verified semantic plan — measured by Flagsmith on `valid_cohort_insight` and `query_latency_ms`."
+### Cut 2 — [0:22–0:42] `02_architecture.mp4` (Presentation · 20s · 36 words)
+> "Flagsmith is core on both sides. Our compiler encodes Flagsmith's event attribution rules, while flag `sql_compiler_mode` splits sessions 50/50 on the same model: raw SQL control versus compiled plan variant, measured on valid cohort insights."
 
-### Cut 3 — [0:42–1:14] `D1_side_by_side.mp4` (Live Side-by-Side Demo · 32.6s)
-> "Watch both arms race side by side on the exact same question: *what was the visit rate in the mens arm?* — variant compiler on the left, raw text-to-SQL control on the right. In three seconds, variant returns **17.6%** with a 95% confidence interval, clean parameterized read-only SQL with exposure deduplication and quarantine, and the exact operators applied. Meanwhile, control on the right keeps spinning — and fails with `CONTROL_SQL_INVALID`."
+### Cut 3 — [0:42–1:14] `D1_side_by_side.mp4` (Live Side-by-Side · 32.6s · 49 words)
+> "Watch both arms race side by side on the 8,000-customer Hillstrom dataset — variant left, control right. Same question: mens arm visit rate. In three seconds, the compiler returns 17.6% with a 95% interval, clean read-only SQL, and audited operators. Control keeps spinning — and fails with `CONTROL_SQL_INVALID`."
 
-### Cut 4 — [1:14–1:30] `03_causal_refusal.mp4` (Presentation · 16s)
-> "Beyond syntax, the harder trap is causal bias. Filtering purchase rate *among visitors* conditions on an event that happened *after* exposure — opening a collider trap that biases lift roughly five-fold. Our validator catches post-exposure variables before any SQL is emitted and returns a typed HTTP 409 refusal."
+### Cut 4 — [1:14–1:30] `03_causal_refusal.mp4` (Presentation · 16s · 29 words)
+> "Beyond syntax is causal safety. Filtering purchases among visitors conditions on a post-treatment event — a collider trap that biases lift five-fold. Our validator blocks it before any SQL runs."
 
-### Cut 5 — [1:30–1:55] `D2_refusals.mp4` (Live Refusals Demo · 25.1s)
-> "Here it is live. Asking for purchase rate among visitors displays no number at all — refused as `POST_EXPOSURE_COVARIATE` naming `visit`, with zero SQL executed. Asking for an uncollected metric like clickthrough rate is refused cleanly as `UNKNOWN_METRIC` — visually and semantically distinct from a failure."
+### Cut 5 — [1:30–1:55] `D2_refusals.mp4` (Live Refusals · 25.1s · 40 words)
+> "Live in the app: asking for purchase rate among visitors returns no number — refused as `POST_EXPOSURE_COVARIATE` naming `visit`, zero SQL executed. Asking for an uncollected metric like clickthrough is cleanly refused as `UNKNOWN_METRIC`, clearly distinct from an error."
 
-### Cut 6 — [1:55–2:25] `D3_flagsmith_results.mp4` (Live Flagsmith Console · 29.8s)
-> "Now let's look at our Track 01 experiment in Flagsmith: `compiler-vs-text-to-sql`. Across 320 scripted analyst sessions against a 64-question execution-based oracle, Flagsmith confirms **99% winner probability** for the compiler variant — **+38.5% relative lift** on `valid_cohort_insight` while cutting session latency. And switching briefly to the Hillstrom dataset environment confirms our compiler's 17.6% matches Flagsmith's own rollup across all 8,000 customers."
+### Cut 6 — [1:55–2:25] `D3_flagsmith_results.mp4` (Live Flagsmith Console · 29.8s · 49 words)
+> "Now our Track 01 experiment in Flagsmith: `compiler-vs-text-to-sql`. Across 320 sessions against a 64-question oracle, Flagsmith confirms 99% winner probability for the compiler — +38.5% relative lift on `valid_cohort_insight`, with lower latency. Switching to the Hillstrom dataset confirms our compiler's 17.6% matches Flagsmith's own rollup."
 
-### Cut 7 — [2:25–2:43] `04_results.mp4` (Presentation · 18s)
-> "Both our reported local run — 44.4% vs 30.7%, a +13.8 percentage point lift, median latency dropping from 8.3 to 5.4 seconds — and an independent 320-session cloud replication at +12.7 points agree. On plain cohort rates, variant scored 24 out of 24 while control errored on all 36."
+### Cut 7 — [2:25–2:43] `04_results.mp4` (Presentation · 18s · 34 words)
+> "Both our local run — +13.8 percentage points, cutting median latency from 8.3 to 5.4 seconds — and our cloud replication at +12.7 points agree. On plain rates: 24 of 24 versus zero of 36."
 
-### Cut 8 — [2:43–2:56] `05_closing.mp4` (Presentation · 13s)
-> "Total LLM spend was $1.99 against a hard $5 cap. Everything reproduces from a clean clone with `bash scripts/acceptance.sh --full`, it's live right now at the URL on screen, and we documented six Experimentation Beta DX findings in `docs/flagsmith-feedback.md`. That's FlagStrata."
+### Cut 8 — [2:43–2:56] `05_closing.mp4` (Presentation · 13s · 23 words)
+> "Total LLM spend: $1.99. One command reproduces everything, it's live at the URL on screen, plus six Flagsmith Beta DX notes. That's FlagStrata."
 
 ---
 
