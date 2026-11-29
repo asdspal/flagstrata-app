@@ -1,12 +1,14 @@
 # FlagStrata
 
-**Live demo:** http://34.220.123.221:18080/ — a throwaway cloud VM running exactly
-what `bash scripts/acceptance.sh --full` produces locally, including its own fresh
-320-session harness run. For the deterministic variant path use
-`http://34.220.123.221:18080/?identity=demo-presenter` (or `?identity=demo-contrast`
-for the control arm).
+**Live demo:** https://flagstrata.tantragya.in/ (direct IP: http://34.220.123.221:18080/) —
+a throwaway cloud VM running exactly what `bash scripts/acceptance.sh --full`
+produces locally, including its own fresh 320-session harness run. For the
+deterministic variant path use `https://flagstrata.tantragya.in/?identity=demo-presenter`
+(or `?identity=demo-contrast` for the control arm).
 
-The Flagsmith console is at http://34.220.123.221:8000/ — log in with
+**Demo video (2:59):** https://www.youtube.com/watch?v=1kr5wR2fpfM
+
+The Flagsmith console is at http://flagstrata.tantragya.in:8000/ — log in with
 `flagstrata-admin@localhost` / `xXdRxBFqJSpjZqqj0yFl1JIMujWRzqU1` to see both experiment results
 pages (Environment `meta` → `compiler-vs-text-to-sql` for the pipeline experiment,
 `hillstrom` → `hillstrom_arm_test` for the dataset experiment). These credentials

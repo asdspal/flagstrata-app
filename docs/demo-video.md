@@ -6,11 +6,9 @@ a re-run.
 
 ## Upload
 
-- URL: <pending upload — the file is `docs/demo.mp4` in this repository; upload
-  to YouTube/Vimeo as unlisted or public and paste the https URL here before
-  submitting>
+- URL: https://www.youtube.com/watch?v=1kr5wR2fpfM
 - Local file: `docs/demo.mp4`
-- Measured duration: 92 seconds — inside the three minutes limit.
+- Measured duration: 2 minutes 59 seconds (179s) — inside the three minutes limit.
 
 ## Shot list (time budget in brackets, sums inside three minutes)
 
