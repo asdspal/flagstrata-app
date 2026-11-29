@@ -46,8 +46,18 @@ oracle question set, starts the analyst API and single-screen UI on
 
 ## The experiment result
 
-Reported run: 320 sessions, token `8bcae710` (see `docs/readout.md` /
-`docs/readout.json`).
+**Headline — the dataset-plane experiment** (the A/B test the app answers
+questions about), measured by Flagsmith from the ingested exposure and outcome
+events and cross-checked against the compiler's own SQL: visit rate **10.8%**
+in the control arm (n=2636), **17.6%** with the mens e-mail (n=2637) and
+**14.9%** with the womens e-mail (n=2637) — both e-mail treatments lift visits
+significantly over control, and the mens e-mail beats the womens e-mail, the
+opposite of the naive reading you get if you condition on post-treatment
+visits (the collider trap this dataset is known for).
+
+**The meta-experiment** — which pipeline produces more valid insights — is the
+reported run of the harness: 320 sessions, token `8bcae710` (see
+`docs/readout.md` / `docs/readout.json`).
 
 | arm | sessions | valid-insight rate | 95% CI |
 | --- | --- | --- | --- |
