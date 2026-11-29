@@ -71,7 +71,7 @@ function renderSuccess(data) {
     intervalCard.hidden = true;
   }
   document.getElementById("sql-block").textContent = data.sql || "(no SQL recorded)";
-  const operators = ((data.audit || {}).operators || []).join(", ") || "text_to_sql";
+  const operators = ((data.audit || {}).operators_applied || (data.audit || {}).operators || []).join(", ") || "compiler";
   document.getElementById("audit-operators").textContent = operators;
   document.getElementById("copy-sql").onclick = () => navigator.clipboard.writeText(data.sql || "");
   show("state-success");

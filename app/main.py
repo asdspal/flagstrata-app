@@ -468,7 +468,7 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
             "reason_code": verdict.reason_code,
             "reason": verdict.reason,
             "named_variable": verdict.named_variable,
-            "audit": audit_block(plan, ended_at.isoformat()),
+            "audit": audit_block(plan, ended_at.isoformat(), model_id=turn.model_id),
             "correlation_id": correlation_id(request),
         }
         append_run_log(
@@ -486,7 +486,7 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
         return JSONResponse(status_code=409, content=body)
 
     answer_body, sql, sql_hash = await run_compiled_query(plan)
-    answer_body["audit"] = audit_block(plan, str(answer_body["data_as_of"]))
+    answer_body["audit"] = audit_block(plan, str(answer_body["data_as_of"]), model_id=turn.model_id)
     del answer_body["data_as_of"]
     answer_body["correlation_id"] = correlation_id(request)
     compiled_query_id = await insert_compiled_query(plan_id, request_body.environment_key, sql, sql_hash)
@@ -502,12 +502,13 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
         latency_ms=latency_ms,
         model_id=turn.model_id,
     )
+    answer_body["arm"] = arm
     append_run_log(
         settings.run_log_path,
         {
             "correlation_id": answer_body["correlation_id"],
             "question": request_body.question,
-            "arm": answer_body["arm"],
+            "arm": arm,
             "plan_sha256": cast(dict[str, Any], answer_body["audit"])["plan_sha256"],
             "sql_sha256": sql_hash,
             "rows": answer_body["rows_returned"],
