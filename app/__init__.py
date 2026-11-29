@@ -1,0 +1,1 @@
+"""FlagStrata application package."""
