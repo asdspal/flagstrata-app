@@ -30,3 +30,7 @@ bash scripts/acceptance.sh --smoke
 ```
 
 The command brings up the local Flagsmith stack, creates or reuses the local setup, seeds the M0 fixture, starts the API, posts one question and prints `SMOKE OK` as its last line. This host uses `APP_PORT=18080` because port 8080 is already occupied.
+
+## Compiler boundary
+
+`POST /ask` now uses the closed semantic-plan path. The validator returns typed `409` refusals for scope mismatches, unknown metrics, unsupported operator compositions and post-exposure conditioning; a refusal contains no `sql` key. Accepted plans compile deterministically in `app/emit.py` to one read-only PostgreSQL statement with bound parameters, earliest-exposure deduplication, multi-variation quarantine, inclusive post-exposure attribution and optional SQL-side CUPED adjustment. Every accepted or refused turn is persisted for audit.
