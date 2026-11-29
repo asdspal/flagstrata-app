@@ -57,7 +57,7 @@ set +a
 .venv/bin/python scripts/install_product_schema.py
 .venv/bin/python -m app.jobs.seed_skeleton
 
-APP_PORT="${APP_PORT:-8080}"
+APP_PORT="${APP_PORT:-18080}"
 APP_HOST="${APP_HOST:-127.0.0.1}"
 pid_file=.run/uvicorn.pid
 if [[ -f "$pid_file" ]]; then
