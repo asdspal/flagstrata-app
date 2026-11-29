@@ -1,9 +1,16 @@
 # FlagStrata
 
 **Live demo:** http://34.220.123.221:18080/ — a throwaway cloud VM running exactly
-what `bash scripts/acceptance.sh --full` produces locally; the Flagsmith console
-is at http://34.220.123.221:8000/. For the scripted presenter path use
+what `bash scripts/acceptance.sh --full` produces locally, including its own fresh
+320-session harness run. For the scripted presenter path use
 `http://34.220.123.221:18080/?identity=demo-presenter` (see `demo/DEMO.md`).
+
+The Flagsmith console is at http://34.220.123.221:8000/ — log in with
+`flagstrata-admin@localhost` / `xXdRxBFqJSpjZqqj0yFl1JIMujWRzqU1` to see both experiment results
+pages (Environment `meta` → `compiler-vs-text-to-sql` for the pipeline experiment,
+`hillstrom` → `hillstrom_arm_test` for the dataset experiment). These credentials
+are published because the VM is a ephemeral demo host with no real data; the
+experiment results auto-refresh every 15 minutes.
 
 **One command:** `bash scripts/acceptance.sh --full`
 
