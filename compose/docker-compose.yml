@@ -1,12 +1,12 @@
 # Vendored from the Flagsmith local experimentation compose file and pinned for FlagStrata.
 x-flagsmith-env: &flagsmith-env
-  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set-in-env}@postgres:5432/flagsmith
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/flagsmith
   USE_POSTGRES_FOR_ANALYTICS: 'true'
   ENVIRONMENT: production
   DJANGO_ALLOWED_HOSTS: '*'
   FLAGSMITH_DOMAIN: localhost:8000
-  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set-in-env}
-  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:?set-in-env}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-secret}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-secret}
   TASK_RUN_METHOD: TASK_PROCESSOR
   PROMETHEUS_ENABLED: 'true'
   EXPERIMENTATION_ENABLED: 'true'
@@ -19,8 +19,10 @@ services:
     image: postgres:15.5-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: flagsmith
+    ports:
+      - 127.0.0.1:5432:5432
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

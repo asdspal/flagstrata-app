@@ -10,3 +10,7 @@ line-length = 110
 python_version = "3.14"
 strict = true
 packages = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg"]
+ignore_missing_imports = true
