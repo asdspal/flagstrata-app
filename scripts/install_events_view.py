@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import secrets
 import os
 from pathlib import Path
 
@@ -30,8 +31,8 @@ def quote_literal(value: str) -> str:
 
 async def install() -> None:
     env = read_env()
-    postgres_password = env["POSTGRES_PASSWORD"]
-    role_password = env["PGPASSWORD"]
+    postgres_password = env.get("POSTGRES_PASSWORD") or "password"
+    role_password = env.get("PGPASSWORD", "")
     host = env.get("PGHOST", "localhost")
     port = int(env.get("PGPORT", "5432"))
     database = env.get("PGDATABASE", "flagsmith")
@@ -47,7 +48,19 @@ async def install() -> None:
         await conn.execute(SQL_PATH.read_text(encoding="utf-8"))
         if role != "flagstrata_reader":
             raise ValueError("COMPILER_DB_ROLE must remain flagstrata_reader in M0")
+        generated = ""
+        if not role_password:
+            generated = secrets.token_urlsafe(18)
+            role_password = generated
         await conn.execute(f"ALTER ROLE flagstrata_reader LOGIN PASSWORD {quote_literal(role_password)}")
+        if generated:
+            env_lines = (ROOT / ".env").read_text(encoding="utf-8").splitlines()
+            env_lines = [
+                f"PGPASSWORD={generated}" if line.startswith("PGPASSWORD=") else line
+                for line in env_lines
+            ]
+            (ROOT / ".env").write_text("\n".join(env_lines) + "\n", encoding="utf-8")
+            print("generated compiler role password written to .env (value not printed)")
     finally:
         await conn.close()
 
