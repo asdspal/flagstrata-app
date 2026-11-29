@@ -210,14 +210,21 @@ def evaluate_arm(identity_key: str) -> str:
     return str(value) if value in ("control", "variant") else "control"
 
 
-def refusal_text(text: str) -> str | None:
-    upper = text.strip().upper()
-    if upper.startswith("REFUSE"):
-        for code in ("POST_EXPOSURE_COVARIATE", "SCOPE_MISMATCH", "UNSUPPORTED_OPERATOR", "UNKNOWN_METRIC"):
-            if code in upper:
-                return code
-        return "SCOPE_MISMATCH"
-    return None
+def refusal_text(text: str) -> tuple[str, str | None] | None:
+    stripped = text.strip()
+    upper = stripped.upper()
+    if not upper.startswith("REFUSE"):
+        return None
+    tokens = stripped.split()
+    variable = None
+    if len(tokens) >= 3:
+        candidate = tokens[2].strip('`".,;:').lower()
+        if candidate != "none" and candidate.replace("_", "").replace("-", "").isalnum():
+            variable = candidate.removesuffix("_rate")
+    for code in ("POST_EXPOSURE_COVARIATE", "SCOPE_MISMATCH", "UNSUPPORTED_OPERATOR", "UNKNOWN_METRIC"):
+        if code in upper:
+            return (code, variable)
+    return ("SCOPE_MISMATCH", variable)
 
 
 def first_numeric(rows: list[Any]) -> float | None:
@@ -339,15 +346,16 @@ async def ask(request_body: AskRequest, request: Request) -> Response:
     except ModelCallError as exc:
         return error_response(504, "MODEL_TURN_FAILED", "the model turn exhausted its counted retries", request, {"detail": str(exc)})
 
-    refusal_code = refusal_text(turn.text)
-    if refusal_code is not None:
+    refusal = refusal_text(turn.text)
+    if refusal is not None:
+        refusal_code, refusal_variable = refusal
         ended_at = utcnow()
         latency_ms = max(0, int((ended_at - started_at).total_seconds() * 1000))
         refusal_body: dict[str, Any] = {
             "verdict": "refused",
             "reason_code": refusal_code,
             "reason": f"the {arm} arm refused the question as {refusal_code}",
-            "named_variable": None,
+            "named_variable": refusal_variable,
             "audit": {"operators": [], "instruction_version": "flagstrata-instructions-v1"},
             "correlation_id": correlation_id(request),
         }

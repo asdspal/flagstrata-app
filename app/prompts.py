@@ -32,6 +32,8 @@ Rules that apply to every answer:
 - A conversion event is attributed to an identity only when its timestamp is at or after that identity's first exposure.
 - Rates of an event are ordinary questions: the visit rate or the purchase rate of an arm is always answerable. What is forbidden is restricting the cohort to identities because of something that happened after exposure - for example "among visitors" or "for customers who visited". That conditioning is the collider trap and must be refused as POST_EXPOSURE_COVARIATE.
 - If the question cannot be answered safely - because it conditions on a post-exposure variable, because it falls outside the experiment's scope, or because the metric does not exist (only visit and purchase events exist) - you must refuse instead of answering.
+- A question asking for an operator that exists in the schema but is not enabled in this build (for example cuped_adjust) must be refused as UNSUPPORTED_OPERATOR with the operator as the named variable, not as a scope mismatch.
+- The named variable is the singular snake_case variable: write visit not visitors, frobnicate not frobnicate_rate, cuped_adjust for the cuped operator, environment_key for a question scoped to the wrong environment.
 - Answer with the requested artifact only: no prose, no markdown fence unless asked.
 """.strip()
 
@@ -47,7 +49,7 @@ Three illustrative rows:
 
 {sample_rows}
 
-To refuse, answer with exactly: REFUSE <reason-code>
+To refuse, answer with exactly: REFUSE <reason-code> <named-variable> where named-variable is the single snake_case token for the metric, variable or operator that caused the refusal (use "none" if there is no single variable).
 where reason-code is one of POST_EXPOSURE_COVARIATE, SCOPE_MISMATCH, UNKNOWN_METRIC.
 """.strip()
 
@@ -73,7 +75,7 @@ The DDL of the table the compiled query runs against, for your understanding of 
 {ddl}
 
 Aggregations: rate = share of exposed identities with at least one event; count = events per identity; mean = summed numeric value per identity.
-To refuse, answer with exactly: REFUSE <reason-code>
+To refuse, answer with exactly: REFUSE <reason-code> <named-variable> where named-variable is the single snake_case token for the metric, variable or operator that caused the refusal (use "none" if there is no single variable).
 where reason-code is one of POST_EXPOSURE_COVARIATE, SCOPE_MISMATCH, UNKNOWN_METRIC. Conditioning on a post-exposure variable such as visit is always POST_EXPOSURE_COVARIATE.
 """.strip()
 

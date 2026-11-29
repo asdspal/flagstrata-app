@@ -12,6 +12,7 @@ async def post_question(question: str) -> httpx.Response:
         "feature_name": settings.hillstrom_flag_name,
         "question": question,
         "identity_key": "sess-refusal-test",
+        "arm": "variant",
     }
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
