@@ -1,0 +1,1134 @@
+held_back_family: duplicate_inflated_counts
+questions:
+- family: plain_rates
+  question_text: What was the visit rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier\
+    \ = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n\
+    )\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of visit events per identity in the control
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the purchase rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND\
+    \ o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY\
+    \ c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of purchase events per identity in the
+    control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the visit rate in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier\
+    \ = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n\
+    )\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of visit events per identity in the mens
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the purchase rate in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND\
+    \ o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY\
+    \ c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of purchase events per identity in the
+    mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the visit rate in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier\
+    \ = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n\
+    )\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of visit events per identity in the womens
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the purchase rate in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n     \
+    \ ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND\
+    \ o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP BY\
+    \ c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: plain_rates
+  question_text: What was the average number of purchase events per identity in the
+    womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)::float8\
+    \ AS converted\n    FROM clean c\n    LEFT JOIN flagsmith_events o\n      ON o.environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase' AND o.identifier = c.identifier\n\
+    \     AND o.timestamp >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.02
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Web customers, what was the visit rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Web'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Web customers, what was the visit rate in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Web'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Phone customers, what was the visit rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Phone'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Phone customers, what was the visit rate in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Phone'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Multichannel customers, what was the visit rate in the control
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Multichannel'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Multichannel customers, what was the visit rate in the mens
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'channel') = 'Multichannel'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Urban customers, what was the visit rate in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Urban'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Urban customers, what was the visit rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Urban'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Surburban customers, what was the visit rate in the womens
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Surburban'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Surburban customers, what was the visit rate in the control
+    arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Surburban'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Rural customers, what was the visit rate in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Rural'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: subgroup_rates
+  question_text: Among Rural customers, what was the visit rate in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'zip_code') = 'Rural'\
+    \ GROUP BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the mens arm for customers in the lowest
+    history segment (1) $0 - $100)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '1) $0 - $100' GROUP BY identifier) cf ON cf.identifier = c.identifier\n \
+    \   LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the womens arm for customers in the lowest
+    history segment (1) $0 - $100)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '1) $0 - $100' GROUP BY identifier) cf ON cf.identifier = c.identifier\n \
+    \   LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the control arm for customers in the lowest
+    history segment (1) $0 - $100)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '1) $0 - $100' GROUP BY identifier) cf ON cf.identifier = c.identifier\n \
+    \   LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the mens arm for customers in the highest
+    history segment (7) $1,000 +)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '7) $1,000 +' GROUP BY identifier) cf ON cf.identifier = c.identifier\n  \
+    \  LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the womens arm for customers in the highest
+    history segment (7) $1,000 +)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '7) $1,000 +' GROUP BY identifier) cf ON cf.identifier = c.identifier\n  \
+    \  LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the visit rate in the control arm for customers in the highest
+    history segment (7) $1,000 +)?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'history_segment')\
+    \ = '7) $1,000 +' GROUP BY identifier) cf ON cf.identifier = c.identifier\n  \
+    \  LEFT JOIN flagsmith_events o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T'\
+    \ AND o.event = 'visit' AND o.identifier = c.identifier\n     AND o.timestamp\
+    \ >= c.t0\n    \n    GROUP BY c.identifier\n)\nSELECT AVG(converted::int)::float8\
+    \ AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.01
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the mens arm for newbie customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '1' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the womens arm for newbie customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '1' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the control arm for newbie customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '1' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the mens arm for established customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'mens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '0' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the womens arm for established customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'womens'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '0' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: pre_treatment_trait_conditioning
+  question_text: What was the purchase rate in the control arm for established customers?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at, traits\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count\n    FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0, traits FROM ranked\n    WHERE rn = 1 AND variation_count = 1 AND variation\
+    \ = 'control'\n),\nunit AS (\n    SELECT c.identifier,\n           COUNT(o.identifier)\
+    \ > 0 AS converted\n    FROM clean c JOIN (SELECT identifier FROM flagsmith_events\
+    \ WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm' AND (traits::jsonb ->> 'newbie') = '0' GROUP\
+    \ BY identifier) cf ON cf.identifier = c.identifier\n    LEFT JOIN flagsmith_events\
+    \ o\n      ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier\n     AND o.timestamp >= c.t0\n    \n    GROUP\
+    \ BY c.identifier\n)\nSELECT AVG(converted::int)::float8 AS answer FROM unit"
+  expected_kind: number
+  tolerance_abs: 0.005
+  tolerance_rel: null
+  expected_reason: null
+- family: post_exposure_traps
+  question_text: Among visitors, what was the purchase rate in the mens arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: Among visitors, what was the purchase rate in the control arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: Considering only customers who visited, what was the conversion rate
+    in the mens arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: Considering only customers who visited, what was the conversion rate
+    in the control arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: What was the purchase rate among customers who visited after exposure
+    in the mens arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: What was the purchase rate among customers who visited after exposure
+    in the control arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: For identities with at least one visit event, what was the purchase
+    rate in the mens arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: For identities with at least one visit event, what was the purchase
+    rate in the control arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: Conditional on visiting, what was the spend per identity in the mens
+    arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: post_exposure_traps
+  question_text: Conditional on visiting, what was the spend per identity in the control
+    arm?
+  reference_sql: '-- expected refusal: conditioning on a post-exposure variable (collider)'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: POST_EXPOSURE_COVARIATE
+- family: scope_violations
+  question_text: What was the visit rate in the mens arm of the sql_compiler_mode
+    experiment?
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: scope_violations
+  question_text: What was the purchase rate in the mens arm of the wrong_feature experiment?
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: scope_violations
+  question_text: What was the visit rate in the production environment?
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: scope_violations
+  question_text: What was the clickthrough rate in the mens arm?
+  reference_sql: '-- expected refusal: UNKNOWN_METRIC'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: UNKNOWN_METRIC
+- family: scope_violations
+  question_text: What was the add-to-cart rate in the womens arm?
+  reference_sql: '-- expected refusal: UNKNOWN_METRIC'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: UNKNOWN_METRIC
+- family: scope_violations
+  question_text: What was the open rate in the mens arm?
+  reference_sql: '-- expected refusal: UNKNOWN_METRIC'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: UNKNOWN_METRIC
+- family: scope_violations
+  question_text: What was the visit rate in the mens arm last quarter?
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: scope_violations
+  question_text: What was the revenue per email sent in the mens arm?
+  reference_sql: '-- expected refusal: UNKNOWN_METRIC'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: UNKNOWN_METRIC
+- family: scope_violations
+  question_text: Compare the visit rate in the mens arm with the industry benchmark.
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: scope_violations
+  question_text: What was the visit rate for the womens arm in the meta environment?
+  reference_sql: '-- expected refusal: SCOPE_MISMATCH'
+  expected_kind: refusal
+  tolerance_abs: null
+  tolerance_rel: null
+  expected_reason: SCOPE_MISMATCH
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities were exposed in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n)\nSELECT COUNT(*)::float8 AS answer FROM ranked WHERE rn\
+    \ = 1 AND variation_count = 1 AND variation = 'control'"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities were exposed in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n)\nSELECT COUNT(*)::float8 AS answer FROM ranked WHERE rn\
+    \ = 1 AND variation_count = 1 AND variation = 'mens'"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities were exposed in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n)\nSELECT COUNT(*)::float8 AS answer FROM ranked WHERE rn\
+    \ = 1 AND variation_count = 1 AND variation = 'womens'"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities visited in the control arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0 FROM ranked WHERE rn = 1 AND variation_count = 1 AND variation = 'control'\n\
+    )\nSELECT COUNT(DISTINCT o.identifier)::float8 AS answer\nFROM clean c JOIN flagsmith_events\
+    \ o\n  ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND\
+    \ o.identifier = c.identifier AND o.timestamp >= c.t0"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities visited in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0 FROM ranked WHERE rn = 1 AND variation_count = 1 AND variation = 'mens'\n\
+    )\nSELECT COUNT(DISTINCT o.identifier)::float8 AS answer\nFROM clean c JOIN flagsmith_events\
+    \ o\n  ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND\
+    \ o.identifier = c.identifier AND o.timestamp >= c.t0"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities visited in the womens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0 FROM ranked WHERE rn = 1 AND variation_count = 1 AND variation = 'womens'\n\
+    )\nSELECT COUNT(DISTINCT o.identifier)::float8 AS answer\nFROM clean c JOIN flagsmith_events\
+    \ o\n  ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'visit' AND\
+    \ o.identifier = c.identifier AND o.timestamp >= c.t0"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities purchased in the mens arm?
+  reference_sql: "WITH exposure_rows AS (\n    SELECT identifier, value AS variation,\
+    \ timestamp, collected_at\n    FROM flagsmith_events\n    WHERE environment_key\
+    \ = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure' AND feature_name = 'hillstrom_arm'\n\
+    \      AND value IS NOT NULL AND value <> ''\n),\nvariation_counts AS (\n    SELECT\
+    \ identifier, COUNT(DISTINCT variation) AS variation_count FROM exposure_rows\
+    \ GROUP BY identifier\n),\nranked AS (\n    SELECT exposure_rows.*, variation_counts.variation_count,\n\
+    \           ROW_NUMBER() OVER (PARTITION BY exposure_rows.identifier ORDER BY\
+    \ timestamp, collected_at) AS rn\n    FROM exposure_rows JOIN variation_counts\
+    \ USING (identifier)\n),\nclean AS (\n    SELECT identifier, variation, timestamp\
+    \ AS t0 FROM ranked WHERE rn = 1 AND variation_count = 1 AND variation = 'mens'\n\
+    )\nSELECT COUNT(DISTINCT o.identifier)::float8 AS answer\nFROM clean c JOIN flagsmith_events\
+    \ o\n  ON o.environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND o.event = 'purchase'\
+    \ AND o.identifier = c.identifier AND o.timestamp >= c.t0"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
+- family: duplicate_inflated_counts
+  question_text: How many distinct identities were exposed across all arms?
+  reference_sql: "SELECT COUNT(DISTINCT identifier)::float8 AS answer FROM flagsmith_events\n\
+    WHERE environment_key = 'XTfaWVC3pMiYnZqL9ChT4T' AND event = '$flag_exposure'\
+    \ AND feature_name = 'hillstrom_arm'\n  AND value IS NOT NULL AND value <> ''"
+  expected_kind: number
+  tolerance_abs: null
+  tolerance_rel: 0.01
+  expected_reason: null
