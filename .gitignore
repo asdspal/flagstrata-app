@@ -12,4 +12,5 @@ ui/dist/
 
 .run/
 docs/demo.webm
-.run/
+demo/clips/
+demo/presentation.mp4
