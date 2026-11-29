@@ -9,6 +9,7 @@ import math
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, cast
 
 import asyncpg
@@ -541,18 +542,56 @@ async def healthz(request: Request) -> JSONResponse:
     return JSONResponse(status_code=200 if warehouse_ok else 503, content=payload)
 
 
+UI_DIR = Path(__file__).resolve().parents[1] / "ui" / "static"
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index() -> HTMLResponse:
+    return HTMLResponse((UI_DIR / "index.html").read_text(encoding="utf-8"))
+
+
+@app.get("/api/config")
+async def ui_config() -> JSONResponse:
     settings = get_settings()
-    try:
-        body, _ = await run_skeleton_query(settings.flagsmith_hillstrom_env_key, settings.hillstrom_flag_name)
-        value = body["answer"]["value"]
-        content = f"<strong>{value:.3f}</strong>"
-    except (SqlExecutionError, asyncpg.PostgresError, OSError) as exc:
-        content = f"<em>warehouse unavailable: {exc}</em>"
-    html = f"""<!doctype html>
-<html><head><title>FlagStrata M1</title></head>
-<body><main><h1>FlagStrata walking skeleton</h1>
-<p>Question: {FIXED_QUESTION}</p><p>Answer: {content}</p>
-</main></body></html>"""
-    return HTMLResponse(html)
+    return JSONResponse(
+        {
+            "environment_key": settings.flagsmith_hillstrom_env_key,
+            "experiment_url": f"{settings.flagsmith_api_url}/project/1/environment/{settings.flagsmith_hillstrom_env_key}/experiments/2",
+        }
+    )
+
+
+@app.get("/api/session")
+async def session_pill(identity_key: str = "ui-anonymous") -> JSONResponse:
+    arm = await asyncio.to_thread(evaluate_arm, identity_key)
+    return JSONResponse(
+        {
+            "identity_key": identity_key,
+            "environment": "meta",
+            "flag": "sql_compiler_mode",
+            "variation": arm,
+        }
+    )
+
+
+@app.get("/api/runs")
+async def run_log_rows() -> JSONResponse:
+    settings = get_settings()
+    rows: list[dict[str, Any]] = []
+    path = Path(settings.run_log_path)
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines()[-200:]:
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    rows.reverse()
+    return JSONResponse(rows[:40])
+
+
+if UI_DIR.exists():
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/static", StaticFiles(directory=UI_DIR), name="static")

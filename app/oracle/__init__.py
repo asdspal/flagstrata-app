@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 from enum import StrEnum
 from pathlib import Path
 
@@ -76,7 +77,7 @@ def is_refusal_family(question: OracleQuestion) -> bool:
     return question.expected_kind == "refusal"
 
 
-def score(question: OracleQuestion, response: dict | None) -> Verdict:
+def score(question: OracleQuestion, response: dict[str, Any] | None) -> Verdict:
     """Pure scorer: verdict from the frozen question and the arm's response body."""
     if response is None:
         return Verdict.ERROR

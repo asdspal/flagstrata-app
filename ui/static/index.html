@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlagStrata - ask a cohort question</title>
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the question and the answer</a>
+
+<header class="app-bar">
+  <span class="brand">FlagStrata</span>
+  <span class="scope">environment <code>hillstrom</code> &middot; flag <code>hillstrom_arm</code></span>
+  <a id="experiment-link" href="/api/experiment-url" rel="noopener">Open the experiment page &#8599;</a>
+</header>
+
+<main id="main">
+  <p class="pill pill--accent" id="serving-pill">
+    Serving pill: environment <strong>hillstrom</strong>, flag <strong>sql_compiler_mode</strong>, variation <strong id="pill-variation">&hellip;</strong>
+  </p>
+
+  <h1>Ask a cohort question about this experiment</h1>
+
+  <form class="card" id="ask-form">
+    <label for="question">Your question</label>
+    <textarea id="question" name="question" rows="2" maxlength="500"
+      aria-describedby="question-hint question-counter">What was the visit rate in the mens arm?</textarea>
+    <p class="hint" id="question-hint">
+      A question that cannot be answered safely is refused, not guessed.
+    </p>
+    <p class="counter" id="question-counter">42 / 500 characters</p>
+    <div class="chips">
+      <button type="button" class="button button--secondary" data-q="What was the visit rate in the mens arm?">visit rate</button>
+      <button type="button" class="button button--secondary" data-q="Among visitors, what was the purchase rate in the mens arm?">purchase rate among visitors</button>
+      <button type="button" class="button button--secondary" data-q="What was the clickthrough rate in the mens arm?">unknown metric</button>
+    </div>
+    <p><button type="submit" class="button button--primary">Ask</button></p>
+  </form>
+
+  <h2>The answer</h2>
+
+  <section id="state-empty" class="panel panel--empty" aria-labelledby="empty-h">
+    <h3 id="empty-h">Nothing asked yet</h3>
+    <p>Ask a question about this experiment. The answer, its interval, the SQL that produced it and the operators
+      applied all appear here, together, so an answer can never be read without its workings.</p>
+  </section>
+
+  <section id="state-loading" class="panel" aria-labelledby="loading-h" aria-busy="true" hidden>
+    <h3 id="loading-h">Working</h3>
+    <p class="status" role="status">Asking the model and validating the plan&hellip;</p>
+    <div class="answer-grid">
+      <div class="card"><div class="skeleton" style="width: 40%"></div><div class="skeleton" style="width: 70%; margin-top: var(--space-4)"></div></div>
+      <div class="card"><div class="skeleton" style="width: 60%"></div><div class="skeleton" style="width: 90%; margin-top: var(--space-4)"></div></div>
+    </div>
+  </section>
+
+  <section id="state-success" aria-labelledby="success-h" hidden>
+    <h3 id="success-h">Answer</h3>
+    <p class="meta" id="success-meta"></p>
+    <div class="answer-grid">
+      <div class="card">
+        <p class="estimate" id="answer-value"></p>
+        <p class="meta" id="answer-meta"></p>
+      </div>
+      <figure class="card interval" id="interval-card">
+        <div class="interval-track" role="img" id="interval-track" aria-label="Interval bar">
+          <span class="interval-band" id="interval-band"></span>
+          <span class="interval-point" id="interval-point"></span>
+        </div>
+        <figcaption class="meta" id="interval-caption"></figcaption>
+      </figure>
+    </div>
+
+    <figure class="sql">
+      <figcaption class="meta" id="sql-meta">SQL
+        <button type="button" class="button button--ghost" id="copy-sql">Copy SQL</button>
+      </figcaption>
+      <pre tabindex="0" aria-label="The compiled SQL, one read-only SELECT statement" id="sql-block"></pre>
+    </figure>
+
+    <dl class="audit" id="audit-block">
+      <dt>Operators applied</dt><dd id="audit-operators"></dd>
+      <dt>Dialect</dt><dd>postgresql</dd>
+    </dl>
+  </section>
+
+  <section id="state-refusal" class="panel panel--refusal" role="status" tabindex="-1" aria-labelledby="refusal-h" hidden>
+    <h3 id="refusal-h">No number is shown</h3>
+    <p id="refusal-reason"></p>
+    <p class="meta" id="refusal-meta"></p>
+  </section>
+
+  <section id="state-error" class="panel panel--error" role="alert" tabindex="-1" aria-labelledby="error-h" hidden>
+    <h3 id="error-h">The question could not be answered</h3>
+    <p id="error-reason"></p>
+    <p class="meta" id="error-meta"></p>
+  </section>
+
+  <h2>Run log</h2>
+  <section class="card" aria-labelledby="runs-h">
+    <h3 id="runs-h">Recent sessions</h3>
+    <table id="runs-table">
+      <thead><tr><th>verdict</th><th>arm</th><th>family</th><th>question</th><th>latency ms</th></tr></thead>
+      <tbody id="runs-body"><tr><td colspan="5">loading&hellip;</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

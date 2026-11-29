@@ -105,6 +105,9 @@ async def run_session(
         if scoring_input is not None and reference is not None:
             scoring_input["reference_value"] = reference
         verdict = score(question, scoring_input)
+        if verdict in (verdict.__class__.CORRECT, verdict.__class__.REFUSED_CORRECT) or verdict.value in ("correct", "refused_correct"):
+            await asyncio.to_thread(meta_client.track_event, "valid_cohort_insight", identifier=identity, value=1)
+        await asyncio.to_thread(meta_client.track_event, "query_latency_ms", identifier=identity, value=latency_ms)
         record: dict[str, object] = {
             "run_token": run_token,
             "session_index": session_index,
