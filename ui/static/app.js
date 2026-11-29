@@ -3,6 +3,8 @@ function show(id) {
   for (const s of states) document.getElementById(s).hidden = s !== id;
 }
 function identity() {
+  const pinned = new URLSearchParams(window.location.search).get("identity");
+  if (pinned) return pinned;
   let value = sessionStorage.getItem("flagstrata-identity");
   if (!value) {
     value = "ui-" + Math.random().toString(16).slice(2, 10);
