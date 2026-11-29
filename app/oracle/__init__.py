@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -45,6 +45,12 @@ class OracleSet:
         return [question for question in self.questions if not question.held_back]
 
 
+def _environment_key() -> str:
+    from app.config import get_settings
+
+    return get_settings().flagsmith_hillstrom_env_key
+
+
 def load(path: Path | None = None) -> OracleSet:
     payload = yaml.safe_load((path or QUESTIONS_PATH).read_text(encoding="utf-8"))
     held_back_family = payload["held_back_family"]
@@ -52,7 +58,7 @@ def load(path: Path | None = None) -> OracleSet:
         OracleQuestion(
             family=row["family"],
             question_text=row["question_text"],
-            reference_sql=row["reference_sql"],
+            reference_sql=row["reference_sql"].replace("__HILLSTROM_ENVIRONMENT_KEY__", _environment_key()),
             expected_kind=row["expected_kind"],
             tolerance_abs=row.get("tolerance_abs"),
             tolerance_rel=row.get("tolerance_rel"),
