@@ -28,6 +28,23 @@ set -a
 set +a
 
 .venv/bin/python -m app.jobs.bootstrap_admin
+
+# the freshly written admin token can take a moment to authenticate; wait for it
+set -a
+# shellcheck disable=SC1091
+. ./.env
+set +a
+for attempt in $(seq 1 30); do
+  if curl -fsS -H "Authorization: Token ${FLAGSMITH_ADMIN_TOKEN}" "${FLAGSMITH_API_URL}/api/v1/organisations/" >/dev/null 2>&1; then
+    break
+  fi
+  if [[ "$attempt" == 30 ]]; then
+    echo "admin token did not authenticate in time" >&2
+    exit 1
+  fi
+  sleep 1
+done
+
 .venv/bin/python -m app.jobs.setup
 
 # setup writes the two environment keys into .env, so reload before seeding or posting.
