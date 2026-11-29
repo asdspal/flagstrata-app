@@ -70,3 +70,27 @@ def outcome(
         "timestamp": timestamp,
         "value": value,
     }
+
+
+def create_events_environment(name: str) -> str:
+    """Create a fresh environment with the warehouse connection event storage requires."""
+    import httpx
+
+    settings = get_settings()
+    client = httpx.Client(
+        base_url=settings.flagsmith_api_url,
+        headers={"Authorization": f"Token {settings.flagsmith_admin_token}"},
+        timeout=20.0,
+    )
+    projects = client.get("/api/v1/projects/").json()
+    items = projects if isinstance(projects, list) else projects.get("results", [])
+    project = next(item for item in items if item["name"] == settings.flagsmith_project_name)
+    response = client.post("/api/v1/environments/", json={"name": name, "project": project["id"]})
+    response.raise_for_status()
+    api_key = response.json()["api_key"]
+    connection = client.post(
+        f"/api/v1/environments/{api_key}/warehouse-connections/",
+        json={"warehouse_type": "postgres", "config": {"source": "flagsmith_database"}},
+    )
+    connection.raise_for_status()
+    return api_key
