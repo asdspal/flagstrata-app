@@ -61,8 +61,8 @@ async def fetch_readonly(
         try:
             prepared = await conn.prepare(statement)
             async with conn.transaction():
-                cursor = prepared.cursor(*parameters)
-                rows = await cursor.fetch(settings.sql_row_cap + 1, timeout=timeout_seconds)
+                cursor = await prepared.cursor(*parameters, timeout=timeout_seconds)
+                rows = await cursor.fetch(settings.sql_row_cap + 1)
         except asyncpg.exceptions.QueryCanceledError as exc:
             raise StatementTimeoutError("SQL statement timeout exceeded") from exc
         if len(rows) > settings.sql_row_cap:
