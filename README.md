@@ -40,47 +40,51 @@ oracle question set, starts the analyst API and single-screen UI on
 
 ## How Flagsmith is used
 
-- **Two environments** in one project: `hillstrom` (the dataset plane) and
-  `meta` (the meta-experiment plane).
-- **Dataset plane:** the multivariate flag `hillstrom_arm` (mens / womens /
-  control) is served per Hillstrom identity through three segment overrides.
-  8,000 exposure events and 1,221 outcome events (visits / purchases) are
-  ingested through the Flagsmith SDK with re-dated timestamps, and the
-  experiment `hillstrom_arm_test` measures `visit_rate` and `purchase_rate`
-  per arm on the Flagsmith results page — this is the ground truth the app
-  answers questions about.
-- **Meta-experiment plane:** each analyst session is assigned to `control` or
-  `variant` by the multivariate flag `sql_compiler_mode` inside the running
-  experiment `compiler-vs-text-to-sql`. The harness tracks `valid_cohort_insight`
-  and `query_latency_ms` outcome events per session identity, so the same
-  Flagsmith results machinery that hosts the dataset experiment also measures
-  whether the compiler pipeline outperforms raw text-to-SQL.
+FlagStrata uses **two separate environments** in one Flagsmith project so the
+Track 01 experiment never collides with the dataset being queried:
+
+1. **The Track 01 Experiment (`meta` environment — what we are submitting):**
+   Every analyst session is assigned 50/50 to `control` (raw text-to-SQL) or
+   `variant` (semantic-plan compiler) by the multivariate flag
+   `sql_compiler_mode` inside the running experiment `compiler-vs-text-to-sql`.
+   Both arms run the **exact same LLM at temperature 0** with identical rules
+   and table DDL. The harness tracks `valid_cohort_insight` (`Occurrence`,
+   primary) and `query_latency_ms` (`Mean`, guardrail) through the Flagsmith
+   Python SDK, so Flagsmith's Bayesian engine measures which architecture
+   produces more valid cohort insights.
+2. **The Workload Dataset (`hillstrom` environment — the subject matter):**
+   To avoid synthetic rigged puzzles, we ingest 8,000 real customers from the
+   published Hillstrom e-mail experiment (8,000 exposures + 1,221 visit/purchase
+   outcomes) through the Flagsmith SDK on multivariate flag `hillstrom_arm`
+   (`mens` / `womens` / `control`) via three segment overrides. Its Flagsmith
+   results page (`hillstrom_arm_test`) serves as an independent ground-truth
+   cross-check: the compiler's SQL answers match Flagsmith's own rollup.
 
 ## The experiment result
 
-**Headline — the dataset-plane experiment** (the A/B test the app answers
-questions about), measured by Flagsmith from the ingested exposure and outcome
-events and cross-checked against the compiler's own SQL: visit rate **10.8%**
-in the control arm (n=2636), **17.6%** with the mens e-mail (n=2637) and
-**14.9%** with the womens e-mail (n=2637) — both e-mail treatments lift visits
-significantly over control, and the mens e-mail beats the womens e-mail, the
-opposite of the naive reading you get if you condition on post-treatment
-visits (the collider trap this dataset is known for).
+### Track 01 experiment: `compiler-vs-text-to-sql` (`sql_compiler_mode`)
 
-**The meta-experiment** — which pipeline produces more valid insights — is the
-reported run of the harness: 320 sessions, token `8bcae710` (see
-`docs/readout.md` / `docs/readout.json`).
+Reported run of the harness: **320 analyst sessions**, token `8bcae710` (see
+`docs/readout.md` and `docs/readout.json`):
 
-| arm | sessions | valid-insight rate | 95% CI |
-| --- | --- | --- | --- |
-| control (text-to-SQL) | 176 | 0.307 | [0.243, 0.378] |
-| variant (plan compiler) | 144 | 0.444 | [0.366, 0.526] |
+| arm | sessions | valid-insight rate | 95% CI | median latency |
+| --- | --- | --- | --- | --- |
+| control (raw text-to-SQL) | 176 | 0.307 | [0.243, 0.378] | 8.3 s |
+| variant (plan compiler) | 144 | **0.444** | [0.366, 0.526] | **5.4 s** |
 
-**Lift (variant − control): +0.138, 95% CI [+0.032, +0.244]** — the compiler
-pipeline produced significantly more valid insights. It was also faster
-(p50 5.4 s vs 8.3 s per session). The sample-ratio check passed (176/144).
-On plain rate questions the effect is starkest: the variant answered 24 of 24
-correctly while the control arm errored on all 36.
+- **Lift (variant − control): +0.138 (+13.8 percentage points), 95% CI [+0.032, +0.244]** — statistically significant; sample-ratio check passed (176/144).
+- **Flagsmith results page agrees:** **99% chance to be best**, +38.5% relative lift.
+- **Independent cloud replication (live VM):** a fresh 320-session run on the hosted EC2 instance replicated the direction and significance — **variant 52.4% (86/164) vs control 39.7% (62/156), +12.7 pp** (and faster: ~6.9 s vs ~10.0 s average).
+- **Where the lift comes from:** on plain rate questions, variant answered **24/24** correctly while control hit `CONTROL_SQL_INVALID` on **36/36** (writing invalid Postgres SQL against the single-table exposure/conversion event schema with JSON `traits`), even though control refused trap questions correctly 54 times under the same model and rules.
+
+### Dataset ground-truth cross-check (`hillstrom_arm_test`)
+
+Measured by Flagsmith from the ingested Hillstrom events and matched to the
+decimal by the compiler's SQL: visit rate **10.8%** in `control` (n=2636),
+**17.6%** in `mens` (n=2637, +63.4% vs control, >99% win probability), and
+**14.9%** in `womens` (n=2637). Conditioning on post-treatment `visit` flips
+this ranking (the collider trap); the compiler refuses such questions as
+`POST_EXPOSURE_COVARIATE`.
 
 ## Cost
 
@@ -92,11 +96,12 @@ $0.004 per analyst session. See `docs/cost_report.md`.
 ## Repository layout
 
 - `app/` — FastAPI service, plan compiler, SQL emitters, oracle, harness, UI endpoints
-- `app/static/` — the single-screen analyst UI (no build step)
+- `ui/static/` — the single-screen analyst UI (no build step)
 - `app/oracle/questions.yaml` — 64 oracle questions in six families, one family held back
 - `data/` — pinned dataset loader and deterministic sampling
+- `demo/DEMO.md` — presenter script with deterministic identity pinning
 - `scripts/` — acceptance, schema/view installers, stack control
-- `docs/` — run log, readout, cost report, demo-video notes
+- `docs/` — run log, readout, cost report, demo-video notes, `flagsmith-feedback.md` (Experimentation Beta DX notes)
 - `tests/` — unit / integration / e2e gates per milestone
 
 ## Limitations
@@ -109,6 +114,9 @@ $0.004 per analyst session. See `docs/cost_report.md`.
 - The control arm's failures are measurement, not a rigged baseline: both arms
   use the same model with the same retry and budget policy, and the control
   prompt is a reasonable text-to-SQL instruction.
+- The local reported run split 176/144 (strictly below the 160-per-arm power
+  target, though well above Flagsmith's 50-identity floor and SRM-clean); the
+  independent cloud replication split 156/164 and reproduced the lift (+12.7 pp).
 - Subgroup-rate questions exceed the compiler's current surface in some cases;
   those sessions surface as honest errors rather than guessed numbers.
 - The dataset plane's sample is 8,000 of the 64,000-row cohort (deterministic,

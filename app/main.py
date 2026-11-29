@@ -19,7 +19,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.audit import build_audit
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.emit import EMITTER_VERSION, compile_plan
 from app.executor import SqlExecutionError, fetch_readonly
 from app.llm import ModelCallError, ModelClient, SpendTracker
@@ -559,6 +559,33 @@ async def index() -> HTMLResponse:
     return HTMLResponse((UI_DIR / "index.html").read_text(encoding="utf-8"))
 
 
+_META_EXPERIMENT_ID: int | None = None
+
+
+async def _resolve_meta_experiment_id(settings: Settings) -> int | None:
+    global _META_EXPERIMENT_ID
+    if _META_EXPERIMENT_ID is not None:
+        return _META_EXPERIMENT_ID
+    if not settings.flagsmith_admin_token or not settings.flagsmith_meta_env_key:
+        return None
+    try:
+        async with httpx.AsyncClient(base_url=settings.flagsmith_api_url, timeout=3.0) as client:
+            response = await client.get(
+                f"/api/v1/environments/{settings.flagsmith_meta_env_key}/experiments/",
+                headers={"Authorization": f"Token {settings.flagsmith_admin_token}"},
+            )
+            if response.status_code == 200:
+                payload = response.json()
+                items = payload.get("results", payload) if isinstance(payload, dict) else payload
+                for item in items:
+                    if item.get("name") == "compiler-vs-text-to-sql":
+                        _META_EXPERIMENT_ID = int(item["id"])
+                        return _META_EXPERIMENT_ID
+    except (httpx.HTTPError, ValueError, KeyError):
+        return None
+    return None
+
+
 @app.get("/api/config")
 async def ui_config(request: Request) -> JSONResponse:
     settings = get_settings()
@@ -566,10 +593,13 @@ async def ui_config(request: Request) -> JSONResponse:
     # reach the deployment rather than their own localhost
     host = request.headers.get("host", "localhost").split(":")[0]
     console_base = f"http://{host}:8000"
+    exp_id = await _resolve_meta_experiment_id(settings)
+    suffix = f"/{exp_id}" if exp_id is not None else ""
     return JSONResponse(
         {
             "environment_key": settings.flagsmith_hillstrom_env_key,
-            "experiment_url": f"{console_base}/project/1/environment/{settings.flagsmith_hillstrom_env_key}/experiments/2",
+            "meta_environment_key": settings.flagsmith_meta_env_key,
+            "experiment_url": f"{console_base}/project/1/environment/{settings.flagsmith_meta_env_key}/experiments{suffix}",
         }
     )
 

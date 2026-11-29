@@ -17,6 +17,8 @@ async function loadPill() {
   try {
     const response = await fetch("/api/session?identity_key=" + encodeURIComponent(identity()));
     const data = await response.json();
+    if (data.environment) document.getElementById("pill-env").textContent = data.environment;
+    if (data.flag) document.getElementById("pill-flag").textContent = data.flag;
     document.getElementById("pill-variation").textContent = data.variation;
   } catch (error) {
     document.getElementById("pill-variation").textContent = "unknown";
@@ -52,8 +54,10 @@ function renderSuccess(data) {
     answer.unit === "rate" ? (value * 100).toFixed(1) + "%" : value.toFixed(4);
   document.getElementById("answer-meta").textContent =
     (answer.metric || "metric") + " · n = " + (answer.n_identities ?? "?") + " identities";
+  const rawModel = (data.audit && data.audit.model_id) || data.model_id || "glm-5p3-flash";
+  const shortModel = String(rawModel).split("/").pop();
   document.getElementById("success-meta").textContent =
-    (data.arm || "") + " arm · model " + (data.model_id || "glm-5p3-flash");
+    (data.arm || "") + " arm · model " + shortModel;
   const interval = data.interval;
   const intervalCard = document.getElementById("interval-card");
   if (interval && typeof interval.low === "number") {
